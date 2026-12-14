@@ -1,0 +1,343 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // HELPER FUNCTIONS: AUTHENTICATION, RBAC & VALIDATION
+    // =========================================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9._-]+$');
+    }
+
+    function adminDocPath() {
+      return /databases/$(database)/documents/admins/$(request.auth.uid);
+    }
+
+    function hasActiveAdminRecord() {
+      return isAuthenticated()
+        && exists(adminDocPath())
+        && get(adminDocPath()).data.status == 'active';
+    }
+
+    function adminRole() {
+      return get(adminDocPath()).data.role;
+    }
+
+    function isSuperAdmin() {
+      return hasActiveAdminRecord() && adminRole() == 'SUPER_ADMIN';
+    }
+
+    function isAdminOrSuper() {
+      return hasActiveAdminRecord()
+        && (adminRole() == 'SUPER_ADMIN' || adminRole() == 'ADMIN');
+    }
+
+    function isContentManagerOrAbove() {
+      return hasActiveAdminRecord()
+        && (adminRole() == 'SUPER_ADMIN'
+            || adminRole() == 'ADMIN'
+            || adminRole() == 'CONTENT_MANAGER');
+    }
+
+    function isSalesManagerOrAbove() {
+      return hasActiveAdminRecord()
+        && (adminRole() == 'SUPER_ADMIN'
+            || adminRole() == 'ADMIN'
+            || adminRole() == 'SALES_MANAGER');
+    }
+
+    function isNonEmptyString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isValidEnquiryCreate(data, docId) {
+      return data.keys().hasOnly([
+          'id', 'referenceNumber', 'leadCollection', 'fullName', 'phone', 'email',
+          'enquiryType', 'interestedProperty', 'propertyId', 'propertyRefId',
+          'propertyType', 'location', 'budget', 'message', 'source',
+          'status', 'assignedTo', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'fullName', 'phone', 'enquiryType', 'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && (data.id == null || data.id == docId)
+        && (data.leadCollection == null || data.leadCollection == 'enquiries')
+        && isNonEmptyString(data.fullName, 2, 120)
+        && isNonEmptyString(data.phone, 8, 24)
+        && isOptionalString(data.email, 160)
+        && isNonEmptyString(data.enquiryType, 2, 80)
+        && isOptionalString(data.interestedProperty, 200)
+        && isOptionalString(data.propertyId, 120)
+        && isOptionalString(data.propertyRefId, 60)
+        && isOptionalString(data.propertyType, 120)
+        && isOptionalString(data.location, 200)
+        && isOptionalString(data.budget, 120)
+        && isOptionalString(data.message, 2500)
+        && isOptionalString(data.source, 160)
+        && isOptionalString(data.referenceNumber, 40)
+        && isOptionalString(data.assignedTo, 80)
+        && data.status == 'New'
+        && data.notes is list
+        && data.notes.size() == 0
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSellLeadCreate(data, docId) {
+      return data.keys().hasOnly([
+          'id', 'referenceNumber', 'leadCollection', 'fullName', 'phone', 'email',
+          'enquiryType', 'propertyType', 'location', 'budget', 'message', 'source',
+          'status', 'assignedTo', 'notes', 'sellDetails', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'fullName', 'phone', 'enquiryType', 'sellDetails', 'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && (data.id == null || data.id == docId)
+        && (data.leadCollection == null || data.leadCollection == 'sellPropertyLeads')
+        && isNonEmptyString(data.fullName, 2, 120)
+        && isNonEmptyString(data.phone, 8, 24)
+        && isOptionalString(data.email, 160)
+        && data.enquiryType == 'SELL PROPERTY LEAD'
+        && isOptionalString(data.propertyType, 160)
+        && isOptionalString(data.location, 300)
+        && isOptionalString(data.budget, 120)
+        && isOptionalString(data.message, 3200)
+        && isOptionalString(data.source, 160)
+        && isOptionalString(data.referenceNumber, 40)
+        && isOptionalString(data.assignedTo, 80)
+        && data.status == 'New'
+        && data.notes is list
+        && data.notes.size() == 0
+        && data.sellDetails is map
+        && data.sellDetails.consentAccepted == true
+        && isNonEmptyString(data.sellDetails.propertyCategory, 2, 80)
+        && isNonEmptyString(data.sellDetails.locationGroup, 2, 80)
+        && isNonEmptyString(data.sellDetails.completeAddress, 3, 400)
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidLeadUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'assignedTo', 'followUpDate', 'notes', 'updatedAt'
+        ])
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.status in [
+          'New', 'Contacted', 'Qualified', 'Site Visit Scheduled',
+          'Negotiation', 'Converted', 'Lost'
+        ]
+        && request.resource.data.notes is list
+        && request.resource.data.notes.size() <= 100
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // =========================================================================
+    // 1. ADMINS REGISTRY (RBAC SOURCE OF TRUTH)
+    // =========================================================================
+
+    match /admins/{uid} {
+      allow get: if isAuthenticated() && (request.auth.uid == uid || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin()
+        && isValidId(uid)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'email', 'role', 'status', 'emailVerified',
+          'createdAt', 'updatedAt', 'lastLogin', 'updatedByUid'
+        ])
+        && request.resource.data.uid == uid
+        && isNonEmptyString(request.resource.data.name, 1, 120)
+        && isNonEmptyString(request.resource.data.email, 5, 160)
+        && request.resource.data.role in ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'SALES_MANAGER']
+        && request.resource.data.status in ['active', 'disabled', 'pending'];
+      allow update: if (
+        isSuperAdmin()
+        && isValidId(uid)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'email', 'role', 'status', 'emailVerified',
+          'createdAt', 'updatedAt', 'lastLogin', 'updatedByUid'
+        ])
+        && request.resource.data.uid == uid
+        && isNonEmptyString(request.resource.data.name, 1, 120)
+        && isNonEmptyString(request.resource.data.email, 5, 160)
+        && request.resource.data.role in ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'SALES_MANAGER']
+        && request.resource.data.status in ['active', 'disabled', 'pending']
+      ) || (
+        hasActiveAdminRecord()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastLogin', 'updatedAt'])
+        && request.resource.data.lastLogin == request.time
+        && request.resource.data.updatedAt == request.time
+      );
+      allow delete: if isSuperAdmin() && request.auth.uid != uid;
+    }
+
+    // =========================================================================
+    // 2. PROPERTIES (PUBLIC READ ONLY WHEN PUBLISHED; ADMIN CRUD)
+    // =========================================================================
+
+    match /properties/{propertyId} {
+      allow read: if resource.data.published == true || isAdminOrSuper();
+      allow create: if isAdminOrSuper()
+        && isValidId(propertyId)
+        && isNonEmptyString(request.resource.data.title, 2, 240)
+        && isNonEmptyString(request.resource.data.slug, 2, 200)
+        && request.resource.data.category in [
+          'Residential', 'Commercial', 'Industrial',
+          'Agricultural Land', 'Other Land & Plots', 'Rental'
+        ]
+        && request.resource.data.published is bool;
+      allow update: if isAdminOrSuper()
+        && isNonEmptyString(request.resource.data.title, 2, 240)
+        && isNonEmptyString(request.resource.data.slug, 2, 200)
+        && request.resource.data.published is bool;
+      allow delete: if isAdminOrSuper();
+    }
+
+    // =========================================================================
+    // 3. LOCATIONS & CATEGORIES TAXONOMY
+    // =========================================================================
+
+    match /locations/{locationId} {
+      allow read: if true;
+      allow create, update: if isAdminOrSuper()
+        && isValidId(locationId)
+        && isNonEmptyString(request.resource.data.name, 2, 100)
+        && isNonEmptyString(request.resource.data.slug, 2, 100)
+        && request.resource.data.enabled is bool;
+      allow delete: if isAdminOrSuper();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create, update: if isAdminOrSuper()
+        && isValidId(categoryId)
+        && isNonEmptyString(request.resource.data.name, 2, 100)
+        && isNonEmptyString(request.resource.data.slug, 2, 100);
+      allow delete: if isAdminOrSuper();
+    }
+
+    // =========================================================================
+    // 4. ENQUIRIES (SERVER-MEDIATED PUBLIC SUBMISSION VIA /api/enquiries; CRM ACCESS)
+    // =========================================================================
+
+    match /enquiries/{enquiryId} {
+      // Unauthenticated direct Firestore creates are blocked to prevent spam flooding.
+      // Public website enquiries are validated, App Check verified, and rate-limited by
+      // the submitEnquiryApi Cloud Function (/api/enquiries) using Firebase Admin SDK.
+      allow create: if isSalesManagerOrAbove()
+        && isValidId(enquiryId)
+        && isValidEnquiryCreate(request.resource.data, enquiryId);
+      allow read: if isSalesManagerOrAbove();
+      allow update: if isSalesManagerOrAbove() && isValidLeadUpdate();
+      allow delete: if isSalesManagerOrAbove();
+    }
+
+    // =========================================================================
+    // 5. SELL PROPERTY LEADS (SERVER-MEDIATED SUBMISSION VIA /api/sell-property)
+    // =========================================================================
+
+    match /sellPropertyLeads/{leadId} {
+      // Unauthenticated direct Firestore creates are blocked to prevent spam flooding.
+      // Public owner mandates are validated, App Check verified, and rate-limited by
+      // the submitSellPropertyApi Cloud Function (/api/sell-property) using Admin SDK.
+      allow create: if isSalesManagerOrAbove()
+        && isValidId(leadId)
+        && isValidSellLeadCreate(request.resource.data, leadId);
+      allow read: if isSalesManagerOrAbove();
+      allow update: if isSalesManagerOrAbove() && isValidLeadUpdate();
+      allow delete: if isSalesManagerOrAbove();
+    }
+
+    // =========================================================================
+    // 6. LEAD ACTIVITIES AUDIT LOG (APPEND-ONLY FOR CRM ADMINS)
+    // =========================================================================
+
+    match /leadActivities/{activityId} {
+      allow read: if isSalesManagerOrAbove();
+      allow create: if isSalesManagerOrAbove()
+        && request.resource.data.keys().hasOnly([
+          'leadId', 'leadCollection', 'action', 'summary',
+          'actorUid', 'actorName', 'actorRole', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'leadId', 'leadCollection', 'action', 'summary', 'actorUid', 'createdAt'
+        ])
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.leadCollection in ['enquiries', 'sellPropertyLeads']
+        && isNonEmptyString(request.resource.data.summary, 1, 500)
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // =========================================================================
+    // 7. BLOGS / INSIGHTS (PUBLIC READ ONLY WHEN PUBLISHED)
+    // =========================================================================
+
+    match /blogs/{blogId} {
+      allow read: if resource.data.published == true || isContentManagerOrAbove();
+      allow create, update: if isContentManagerOrAbove()
+        && isValidId(blogId)
+        && isNonEmptyString(request.resource.data.title, 2, 240)
+        && isNonEmptyString(request.resource.data.slug, 2, 200)
+        && request.resource.data.published is bool;
+      allow delete: if isContentManagerOrAbove();
+    }
+
+    // =========================================================================
+    // 8. SITE CONTENT & SEO PAGES (PUBLIC READ; CONTENT MANAGER+ WRITE)
+    // =========================================================================
+
+    match /siteContent/{docId} {
+      allow read: if true;
+      allow create, update: if isContentManagerOrAbove() && isValidId(docId);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /seoPages/{pageId} {
+      allow read: if true;
+      allow create, update: if isContentManagerOrAbove()
+        && isValidId(pageId)
+        && isNonEmptyString(request.resource.data.path, 1, 200)
+        && isNonEmptyString(request.resource.data.title, 2, 160);
+      allow delete: if isSuperAdmin();
+    }
+
+    // =========================================================================
+    // 9. SETTINGS & MEDIA ASSET REGISTRY
+    // =========================================================================
+
+    match /settings/{docId} {
+      allow read: if docId == 'public' || isSuperAdmin();
+      allow write: if isSuperAdmin() && isValidId(docId);
+    }
+
+    match /mediaAssets/{assetId} {
+      allow read: if hasActiveAdminRecord();
+      allow create: if hasActiveAdminRecord()
+        && isNonEmptyString(request.resource.data.storagePath, 3, 300)
+        && request.resource.data.visibility in ['public', 'private'];
+      allow update, delete: if isAdminOrSuper();
+    }
+
+    // =========================================================================
+    // 10. DEFAULT DENY EVERYTHING ELSE (INCLUDING _rateLimits)
+    // =========================================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

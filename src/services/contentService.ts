@@ -1,0 +1,97 @@
+import { addDoc, collection, doc, getDoc, setDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+import {
+  COLLECTIONS,
+  handleFirestoreError,
+  nowServerTimestamp,
+  OperationType,
+  stripUndefined,
+  toIsoString,
+} from '../lib/firestore';
+import type { MediaAssetRecord, SiteContent, SiteSettings } from '../types';
+
+const SITE_CONTENT_DOC_ID = 'main';
+const PUBLIC_SETTINGS_DOC_ID = 'public';
+
+export async function fetchSiteContent(): Promise<SiteContent | null> {
+  try {
+    const snap = await getDoc(doc(db, COLLECTIONS.siteContent, SITE_CONTENT_DOC_ID));
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    return {
+      ...(data as SiteContent),
+      updatedAt: toIsoString(data.updatedAt),
+    };
+  } catch (err) {
+    console.warn('Unable to load siteContent from Firestore; using baseline copy:', err);
+    return null;
+  }
+}
+
+export async function saveSiteContentAdmin(content: SiteContent): Promise<void> {
+  const payload = stripUndefined({
+    ...content,
+    updatedAt: nowServerTimestamp(),
+  });
+  try {
+    await setDoc(doc(db, COLLECTIONS.siteContent, SITE_CONTENT_DOC_ID), payload, { merge: true });
+  } catch (err) {
+    handleFirestoreError(
+      err,
+      OperationType.WRITE,
+      `${COLLECTIONS.siteContent}/${SITE_CONTENT_DOC_ID}`
+    );
+  }
+}
+
+export async function fetchPublicSettings(): Promise<SiteSettings | null> {
+  try {
+    const snap = await getDoc(doc(db, COLLECTIONS.settings, PUBLIC_SETTINGS_DOC_ID));
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    return {
+      siteUrl: String(data.siteUrl || 'https://guliharestates.in'),
+      gtmContainerId: data.gtmContainerId ? String(data.gtmContainerId) : undefined,
+      gscVerificationToken: data.gscVerificationToken
+        ? String(data.gscVerificationToken)
+        : undefined,
+      appCheckEnabled: Boolean(data.appCheckEnabled),
+      maintenanceMode: Boolean(data.maintenanceMode),
+      updatedAt: toIsoString(data.updatedAt),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function savePublicSettingsAdmin(settings: SiteSettings): Promise<void> {
+  const payload = stripUndefined({
+    ...settings,
+    updatedAt: nowServerTimestamp(),
+  });
+  try {
+    await setDoc(doc(db, COLLECTIONS.settings, PUBLIC_SETTINGS_DOC_ID), payload, { merge: true });
+  } catch (err) {
+    handleFirestoreError(
+      err,
+      OperationType.WRITE,
+      `${COLLECTIONS.settings}/${PUBLIC_SETTINGS_DOC_ID}`
+    );
+  }
+}
+
+export async function recordMediaAssetAdmin(
+  asset: Omit<MediaAssetRecord, 'id' | 'createdAt'>
+): Promise<void> {
+  try {
+    await addDoc(
+      collection(db, COLLECTIONS.mediaAssets),
+      stripUndefined({
+        ...asset,
+        createdAt: nowServerTimestamp(),
+      })
+    );
+  } catch (err) {
+    console.warn('Unable to record mediaAsset metadata:', err);
+  }
+}

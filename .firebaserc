@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "gulihar-estates"
+  },
+  "targets": {
+    "gulihar-estates": {
+      "hosting": {
+        "production": [
+          "gulihar-estates"
+        ]
+      }
+    }
+  }
+}

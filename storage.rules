@@ -1,0 +1,114 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function adminDoc() {
+      return firestore.get(/databases/(default)/documents/admins/$(request.auth.uid));
+    }
+
+    function isActiveAdmin() {
+      return isAuthenticated()
+        && firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid))
+        && adminDoc().data.status == 'active';
+    }
+
+    function isAdminOrSuper() {
+      return isActiveAdmin()
+        && (adminDoc().data.role == 'SUPER_ADMIN' || adminDoc().data.role == 'ADMIN');
+    }
+
+    function isContentManagerOrAbove() {
+      return isActiveAdmin()
+        && (adminDoc().data.role == 'SUPER_ADMIN'
+            || adminDoc().data.role == 'ADMIN'
+            || adminDoc().data.role == 'CONTENT_MANAGER');
+    }
+
+    function isSalesManagerOrAbove() {
+      return isActiveAdmin()
+        && (adminDoc().data.role == 'SUPER_ADMIN'
+            || adminDoc().data.role == 'ADMIN'
+            || adminDoc().data.role == 'SALES_MANAGER');
+    }
+
+    function isAllowedImage() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('^image/(jpeg|png|webp|avif)$');
+    }
+
+    function isAllowedPrivateDocumentOrImage() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 15 * 1024 * 1024
+        && (
+          request.resource.contentType.matches('^image/(jpeg|png|webp)$')
+          || request.resource.contentType == 'application/pdf'
+          || request.resource.contentType == 'application/msword'
+          || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        );
+    }
+
+    function isSafeSegment(seg) {
+      return seg is string
+        && seg.size() >= 1
+        && seg.size() <= 140
+        && !seg.matches('.*\\.\\..*');
+    }
+
+    // 1. Public Property Photography (public read; SUPER_ADMIN / ADMIN write)
+    match /properties/{propertyId}/images/{fileName} {
+      allow read: if true;
+      allow create, update: if isAdminOrSuper()
+        && isSafeSegment(propertyId)
+        && isSafeSegment(fileName)
+        && isAllowedImage();
+      allow delete: if isAdminOrSuper();
+    }
+
+    // 2. Public Blog Cover Photography (public read; CONTENT_MANAGER+ write)
+    match /blogs/{blogId}/{fileName} {
+      allow read: if true;
+      allow create, update: if isContentManagerOrAbove()
+        && isSafeSegment(blogId)
+        && isSafeSegment(fileName)
+        && isAllowedImage();
+      allow delete: if isContentManagerOrAbove();
+    }
+
+    // 3. Public Site Content Photography (public read; CONTENT_MANAGER+ write)
+    match /site-content/{fileName} {
+      allow read: if true;
+      allow create, update: if isContentManagerOrAbove()
+        && isSafeSegment(fileName)
+        && isAllowedImage();
+      allow delete: if isContentManagerOrAbove();
+    }
+
+    // 4. CONFIDENTIAL Owner Sell-Property Photos & Ownership Documents
+    // Unauthenticated direct uploads and public reads are strictly BLOCKED to prevent
+    // unbounded bucket abuse. Public seller uploads use short-lived, exact-MIME V4 signed
+    // PUT URLs issued by the rate-limited /api/sell-property Cloud Function after validation.
+    // Only authenticated active SUPER_ADMIN, ADMIN, and SALES_MANAGER can access directly.
+    match /sell-property/{leadId}/documents/{fileName} {
+      allow create: if isSalesManagerOrAbove()
+        && isSafeSegment(leadId)
+        && isSafeSegment(fileName)
+        && isAllowedPrivateDocumentOrImage();
+      allow read: if isSalesManagerOrAbove();
+      allow update: if false;
+      allow delete: if isSalesManagerOrAbove();
+    }
+
+    // 5. Default deny all other Storage paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

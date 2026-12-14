@@ -1,0 +1,6 @@
+{
+  "name": "Gulihar Estates",
+  "description": "Gulihar Estates: Spaces That Define Living. Residential, commercial, industrial, agricultural land, and rental real estate advisory and property discovery platform across Faridabad, Noida, Delhi, and Delhi NCR.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

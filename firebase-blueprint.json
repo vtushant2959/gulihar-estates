@@ -1,0 +1,202 @@
+{
+  "projectId": "gulihar-estates",
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Gulihar Estates administrator with RBAC role and account status.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "ADMIN", "CONTENT_MANAGER", "SALES_MANAGER"] },
+        "status": { "type": "string", "enum": ["active", "disabled", "pending"] },
+        "emailVerified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "lastLogin": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "role", "status"]
+    },
+    "Property": {
+      "title": "Property",
+      "description": "Real estate listing across Faridabad, Noida, Delhi, and wider Delhi NCR.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "referenceId": { "type": "string" },
+        "slug": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["Residential", "Commercial", "Industrial", "Agricultural Land", "Other Land & Plots", "Rental"] },
+        "subType": { "type": "string" },
+        "subCategorySlug": { "type": "string" },
+        "transactionType": { "type": "string", "enum": ["Buy", "Rent", "Lease"] },
+        "locationGroup": { "type": "string" },
+        "locationSlug": { "type": "string" },
+        "location": { "type": "string" },
+        "priceInr": { "type": "number" },
+        "areaSqFt": { "type": "number" },
+        "published": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["Draft", "Published", "Unpublished", "Sold", "Rented", "Leased"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "title", "category", "locationSlug", "published"]
+    },
+    "LocationConfig": {
+      "title": "LocationConfig",
+      "description": "NCR geographic location discovery configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "enabled": { "type": "boolean" }
+      },
+      "required": ["id", "name", "slug", "enabled"]
+    },
+    "CategoryConfig": {
+      "title": "CategoryConfig",
+      "description": "Property category and subcategory taxonomy.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "category": { "type": "string" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "subcategories": { "type": "array" }
+      },
+      "required": ["id", "category", "name", "slug"]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Public buyer, rental, commercial, agricultural land, or consultation enquiry (PII protected).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "referenceNumber": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "enquiryType": { "type": "string" },
+        "location": { "type": "string" },
+        "budget": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string" },
+        "notes": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "phone", "enquiryType", "status", "createdAt", "updatedAt"]
+    },
+    "SellPropertyLead": {
+      "title": "SellPropertyLead",
+      "description": "Confidential property owner mandate with private Cloud Storage document pointers (PII protected).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "referenceNumber": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "enquiryType": { "type": "string" },
+        "sellDetails": { "type": "object" },
+        "status": { "type": "string" },
+        "notes": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "phone", "enquiryType", "sellDetails", "status", "createdAt", "updatedAt"]
+    },
+    "LeadActivity": {
+      "title": "LeadActivity",
+      "description": "Immutable CRM audit trail of admin actions taken on enquiries and sell leads.",
+      "type": "object",
+      "properties": {
+        "leadId": { "type": "string" },
+        "leadCollection": { "type": "string", "enum": ["enquiries", "sellPropertyLeads"] },
+        "action": { "type": "string" },
+        "summary": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["leadId", "leadCollection", "action", "summary", "actorUid", "createdAt"]
+    },
+    "BlogArticle": {
+      "title": "BlogArticle",
+      "description": "Editorial insight or Delhi NCR real estate market article.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "slug": { "type": "string" },
+        "title": { "type": "string" },
+        "published": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["Draft", "Published", "Scheduled"] }
+      },
+      "required": ["id", "slug", "title", "published"]
+    },
+    "SiteContent": {
+      "title": "SiteContent",
+      "description": "CMS brand copy, media, navigation visibility, services, team, and verified testimonials.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string" },
+        "tagline": { "type": "string" },
+        "heroHeadline": { "type": "string" }
+      },
+      "required": ["brandName", "tagline"]
+    },
+    "SeoPageConfig": {
+      "title": "SeoPageConfig",
+      "description": "Route-specific SEO title, meta description, canonical URL, and OpenGraph configuration.",
+      "type": "object",
+      "properties": {
+        "path": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "canonicalUrl": { "type": "string" },
+        "noIndex": { "type": "boolean" }
+      },
+      "required": ["path", "title", "description"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Non-secret public runtime settings.",
+      "type": "object",
+      "properties": {
+        "siteUrl": { "type": "string" },
+        "appCheckEnabled": { "type": "boolean" },
+        "maintenanceMode": { "type": "boolean" }
+      }
+    },
+    "MediaAssetRecord": {
+      "title": "MediaAssetRecord",
+      "description": "Metadata registry for uploaded Cloud Storage media assets.",
+      "type": "object",
+      "properties": {
+        "fileName": { "type": "string" },
+        "storagePath": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "scope": { "type": "string" }
+      },
+      "required": ["fileName", "storagePath", "visibility", "scope"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": { "schema": "AdminUser", "description": "Active admin RBAC registry. Readable by self or SUPER_ADMIN; writable only by SUPER_ADMIN." },
+    "/properties/{propertyId}": { "schema": "Property", "description": "Public read ONLY when published == true; full CRUD for SUPER_ADMIN & ADMIN." },
+    "/locations/{locationId}": { "schema": "LocationConfig", "description": "Public read; write only for SUPER_ADMIN & ADMIN." },
+    "/categories/{categoryId}": { "schema": "CategoryConfig", "description": "Public read; write only for SUPER_ADMIN & ADMIN." },
+    "/enquiries/{enquiryId}": { "schema": "Enquiry", "description": "Public create-only with strict field/size validation; ZERO public read/update/delete; CRM access for SUPER_ADMIN, ADMIN, SALES_MANAGER." },
+    "/sellPropertyLeads/{leadId}": { "schema": "SellPropertyLead", "description": "Public create-only with consent and strict validation; ZERO public read/update/delete; CRM access for SUPER_ADMIN, ADMIN, SALES_MANAGER." },
+    "/leadActivities/{activityId}": { "schema": "LeadActivity", "description": "Append-only CRM activity audit log; admin CRM read & create only, immutable updates/deletes." },
+    "/blogs/{blogId}": { "schema": "BlogArticle", "description": "Public read ONLY when published == true; full CRUD for SUPER_ADMIN, ADMIN, CONTENT_MANAGER." },
+    "/siteContent/{docId}": { "schema": "SiteContent", "description": "Public read; write only for SUPER_ADMIN, ADMIN, CONTENT_MANAGER." },
+    "/seoPages/{pageId}": { "schema": "SeoPageConfig", "description": "Public read; write only for SUPER_ADMIN, ADMIN, CONTENT_MANAGER." },
+    "/settings/{docId}": { "schema": "SiteSettings", "description": "Public read for docId == 'public'; write only for SUPER_ADMIN." },
+    "/mediaAssets/{assetId}": { "schema": "MediaAssetRecord", "description": "Admin-only read/write registry of uploaded Cloud Storage files." }
+  }
+}
