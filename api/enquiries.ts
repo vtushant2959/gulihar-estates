@@ -1,4 +1,4 @@
-import { FieldValue, getAdminDb, isFirebaseAdminConfigured } from './_lib/firebaseAdmin';
+import { FieldValue, getAdminDb, isFirebaseAdminConfigured } from './_lib/firebaseAdmin.ts';
 import {
   extractClientIp,
   handleCorsAndMethod,
@@ -6,8 +6,8 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from './_lib/http';
-import { dispatchLeadEmails } from './_lib/mailer';
+} from './_lib/http.ts';
+import { dispatchLeadEmails } from './_lib/mailer.ts';
 import {
   ALLOWED_ENQUIRY_TYPES,
   checkRateLimit,
@@ -21,7 +21,7 @@ import {
   sanitizeText,
   saveIdempotentLead,
   verifyAppCheckHeader,
-} from './_lib/security';
+} from './_lib/security.ts';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!handleCorsAndMethod(req, res, ['POST'])) return;

@@ -1,27 +1,27 @@
 import {
   DEFAULT_AI_ASSISTANT_CONFIG,
   DEFAULT_AI_KNOWLEDGE_BASE,
-} from '../../src/data/aiKnowledgeBase';
+} from '../../src/data/aiKnowledgeBase.ts';
 import type {
   AiAssistantConfig,
   AiKnowledgeEntry,
   AiTelemetrySummary,
-} from '../../src/types';
-import { getAiAssistantEnv, getFirebaseAdminEnv } from '../_lib/env';
-import { FieldValue, getAdminDb, isFirebaseAdminConfigured } from '../_lib/firebaseAdmin';
-import { pingGeminiDiagnostic } from '../_lib/geminiProvider';
+} from '../../src/types/index.ts';
+import { getAiAssistantEnv, getFirebaseAdminEnv } from '../_lib/env.ts';
+import { FieldValue, getAdminDb, isFirebaseAdminConfigured } from '../_lib/firebaseAdmin.ts';
+import { pingGeminiDiagnostic } from '../_lib/geminiProvider.ts';
 import {
   handleCorsAndMethod,
   parseJsonBody,
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http';
+} from '../_lib/http.ts';
 import {
   ADMIN_ROLES,
   sanitizeText,
   verifyAdminRequest,
-} from '../_lib/security';
+} from '../_lib/security.ts';
 
 const EMPTY_TELEMETRY: AiTelemetrySummary = {
   totalConversations: 0,

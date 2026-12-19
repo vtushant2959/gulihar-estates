@@ -3,7 +3,7 @@ import { getAppCheck } from 'firebase-admin/app-check';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore, type Firestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
-import { getFirebaseAdminEnv, type ResolvedFirebaseAdminEnv } from './env';
+import { getFirebaseAdminEnv, type ResolvedFirebaseAdminEnv } from './env.ts';
 
 let initError: string | null = null;
 

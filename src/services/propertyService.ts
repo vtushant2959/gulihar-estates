@@ -16,7 +16,7 @@ import {
   type QueryConstraint,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { db } from '../lib/firebase.ts';
 import {
   COLLECTIONS,
   handleFirestoreError,
@@ -24,8 +24,8 @@ import {
   OperationType,
   stripUndefined,
   toIsoString,
-} from '../lib/firestore';
-import { deleteStorageObject } from '../lib/storage';
+} from '../lib/firestore.ts';
+import { deleteStorageObject } from '../lib/storage.ts';
 import type {
   CategoryConfig,
   LocationConfig,
@@ -33,9 +33,9 @@ import type {
   PropertyFilterState,
   PropertyPublishStatus,
   PropertySortOption,
-} from '../types';
-import { filterProperties, slugify, sortProperties } from '../utils/propertyFilters';
-import { sanitizePlainText } from '../utils/rbac';
+} from '../types/index.ts';
+import { filterProperties, slugify, sortProperties } from '../utils/propertyFilters.ts';
+import { sanitizePlainText } from '../utils/rbac.ts';
 
 function mapPropertyDoc(id: string, data: DocumentData): Property {
   const status: PropertyPublishStatus =

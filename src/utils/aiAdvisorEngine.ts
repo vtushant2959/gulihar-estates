@@ -1,8 +1,8 @@
 import {
   DEFAULT_AI_ASSISTANT_CONFIG,
   DEFAULT_AI_KNOWLEDGE_BASE,
-} from '../data/aiKnowledgeBase';
-import { formatArea, formatInrPrice } from './propertyFilters';
+} from '../data/aiKnowledgeBase.ts';
+import { formatArea, formatInrPrice } from './propertyFilters.ts';
 import type {
   AiAssistantConfig,
   AiChatApiResponse,
@@ -15,7 +15,7 @@ import type {
   Property,
   PropertyCategory,
   TransactionType,
-} from '../types';
+} from '../types/index.ts';
 
 export interface ParsedIndianBudget {
   minInr?: number;

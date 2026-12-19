@@ -1,5 +1,5 @@
 import { serverTimestamp, Timestamp } from 'firebase/firestore';
-import { auth } from './firebase';
+import { auth } from './firebase.ts';
 
 export const COLLECTIONS = {
   admins: 'admins',

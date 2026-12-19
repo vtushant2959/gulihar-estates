@@ -1,5 +1,5 @@
-import { ARCHITECTURAL_MEDIA } from './media';
-import type { CategoryConfig, LocationConfig, PropertyCategory } from '../types';
+import { ARCHITECTURAL_MEDIA } from './media.ts';
+import type { CategoryConfig, LocationConfig, PropertyCategory } from '../types/index.ts';
 
 export const SEED_LOCATIONS: LocationConfig[] = [
   {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
-import { queryPublishedProperties } from '../services/propertyService';
-import type { Property, PropertyFilterState, PropertySortOption } from '../types';
+import { queryPublishedProperties } from '../services/propertyService.ts';
+import type { Property, PropertyFilterState, PropertySortOption } from '../types/index.ts';
 
 export interface UsePropertiesOptions {
   filters: PropertyFilterState;

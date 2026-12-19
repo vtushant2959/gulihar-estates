@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { getAllowedOrigins } from './security';
+import { getAllowedOrigins } from './security.ts';
 
 export interface ApiRequest extends IncomingMessage {
   body?: unknown;

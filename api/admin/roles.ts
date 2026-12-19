@@ -1,11 +1,11 @@
-import { FieldValue, getAdminAuth, getAdminDb } from '../_lib/firebaseAdmin';
+import { FieldValue, getAdminAuth, getAdminDb } from '../_lib/firebaseAdmin.ts';
 import {
   handleCorsAndMethod,
   parseJsonBody,
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http';
+} from '../_lib/http.ts';
 import {
   ADMIN_ROLES,
   isServiceUnavailableError,
@@ -13,7 +13,7 @@ import {
   sanitizeText,
   verifyAdminRequest,
   type AdminRole,
-} from '../_lib/security';
+} from '../_lib/security.ts';
 
 const ALLOWED_STATUSES = ['active', 'disabled', 'pending'] as const;
 type AdminStatus = (typeof ALLOWED_STATUSES)[number];

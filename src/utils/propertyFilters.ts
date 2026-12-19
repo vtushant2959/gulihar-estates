@@ -3,7 +3,7 @@ import type {
   Property,
   PropertyFilterState,
   PropertySortOption,
-} from '../types';
+} from '../types/index.ts';
 
 export const DEFAULT_PROPERTY_FILTERS: PropertyFilterState = {
   search: '',

@@ -1,5 +1,5 @@
-import { ARCHITECTURAL_MEDIA } from './media';
-import type { BlogArticle, Lead, SeoPageConfig, SiteContent } from '../types';
+import { ARCHITECTURAL_MEDIA } from './media.ts';
+import type { BlogArticle, Lead, SeoPageConfig, SiteContent } from '../types/index.ts';
 
 export const SEED_SITE_CONTENT: SiteContent = {
   brandName: 'Gulihar Estates',

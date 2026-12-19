@@ -1,5 +1,5 @@
-import { DEFAULT_AI_ASSISTANT_CONFIG } from '../data/aiKnowledgeBase';
-import { buildAdminApiHeaders, buildApiUrl, buildPublicApiHeaders } from '../lib/api';
+import { DEFAULT_AI_ASSISTANT_CONFIG } from '../data/aiKnowledgeBase.ts';
+import { buildAdminApiHeaders, buildApiUrl, buildPublicApiHeaders } from '../lib/api.ts';
 import type {
   AiAssistantConfig,
   AiChatApiResponse,
@@ -7,7 +7,7 @@ import type {
   AiLanguage,
   AiTelemetrySummary,
   Property,
-} from '../types';
+} from '../types/index.ts';
 
 export interface PublicAiRuntimeResponse {
   config: AiAssistantConfig;
@@ -137,7 +137,7 @@ export async function sendAiAdvisorMessage(params: {
     throw new Error('Malformed AI response');
   } catch {
     // Graceful client deterministic fallback if network or API bridge is temporarily unreachable
-    const { buildDeterministicAdvisorReply } = await import('../utils/aiAdvisorEngine');
+    const { buildDeterministicAdvisorReply } = await import('../utils/aiAdvisorEngine.ts');
     const det = buildDeterministicAdvisorReply({
       message: params.message,
       manualLanguage: params.language,

@@ -1,4 +1,4 @@
-import type { PropertyCategory } from '../types';
+import type { PropertyCategory } from '../types/index.ts';
 
 export interface FaqEntry {
   question: string;

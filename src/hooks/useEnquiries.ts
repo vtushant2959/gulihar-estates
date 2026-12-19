@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useAuth } from './useAuth';
-import { fetchAllLeadsAdmin } from '../services/crmService';
-import type { Lead } from '../types';
-import { canManageLeads } from '../utils/rbac';
+import { useAuth } from './useAuth.ts';
+import { fetchAllLeadsAdmin } from '../services/crmService.ts';
+import type { Lead } from '../types/index.ts';
+import { canManageLeads } from '../utils/rbac.ts';
 
 /**
  * Authenticated Admin CRM leads hook.

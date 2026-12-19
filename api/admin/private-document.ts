@@ -1,12 +1,12 @@
-import { getAdminStorageBucket } from '../_lib/firebaseAdmin';
+import { getAdminStorageBucket } from '../_lib/firebaseAdmin.ts';
 import {
   handleCorsAndMethod,
   parseJsonBody,
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http';
-import { isServiceUnavailableError, sanitizeText, verifyAdminRequest } from '../_lib/security';
+} from '../_lib/http.ts';
+import { isServiceUnavailableError, sanitizeText, verifyAdminRequest } from '../_lib/security.ts';
 
 const PRIVATE_DOCUMENT_PATH_REGEX =
   /^sell-property\/[a-zA-Z0-9_-]{4,128}\/documents\/[a-zA-Z0-9._-]{1,160}$/;

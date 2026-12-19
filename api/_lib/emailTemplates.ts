@@ -1,4 +1,4 @@
-import { escapeHtml } from './security';
+import { escapeHtml } from './security.ts';
 
 const SITE_URL = 'https://www.guliharestates.in';
 const ADMIN_URL = 'https://www.guliharestates.in/admin';

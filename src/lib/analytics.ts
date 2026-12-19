@@ -1,5 +1,5 @@
-import { frontendEnv } from './env';
-import type { SiteSettings } from '../types';
+import { frontendEnv } from './env.ts';
+import type { SiteSettings } from '../types/index.ts';
 
 export type AnalyticsEventName =
   | 'page_view'

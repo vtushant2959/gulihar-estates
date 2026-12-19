@@ -2,14 +2,14 @@ import type { Firestore } from 'firebase-admin/firestore';
 import {
   DEFAULT_AI_ASSISTANT_CONFIG,
   DEFAULT_AI_KNOWLEDGE_BASE,
-} from '../../src/data/aiKnowledgeBase';
+} from '../../src/data/aiKnowledgeBase.ts';
 import {
   buildDeterministicAdvisorReply,
   detectSecurityOrPrivacyRisk,
   matchKnowledgeEntries,
   searchPublishedProperties,
-} from '../../src/utils/aiAdvisorEngine';
-import { formatArea, formatInrPrice } from '../../src/utils/propertyFilters';
+} from '../../src/utils/aiAdvisorEngine.ts';
+import { formatArea, formatInrPrice } from '../../src/utils/propertyFilters.ts';
 import type {
   AiAssistantConfig,
   AiKnowledgeEntry,
@@ -17,10 +17,10 @@ import type {
   AiPropertyCardData,
   AiProviderStatus,
   Property,
-} from '../../src/types';
-import { getAiAssistantEnv } from '../_lib/env';
-import { FieldValue, getAdminDb, isFirebaseAdminConfigured } from '../_lib/firebaseAdmin';
-import { generateGroundedGeminiAdvice, type GeminiProviderInput } from '../_lib/geminiProvider';
+} from '../../src/types/index.ts';
+import { getAiAssistantEnv } from '../_lib/env.ts';
+import { FieldValue, getAdminDb, isFirebaseAdminConfigured } from '../_lib/firebaseAdmin.ts';
+import { generateGroundedGeminiAdvice, type GeminiProviderInput } from '../_lib/geminiProvider.ts';
 import {
   extractClientIp,
   handleCorsAndMethod,
@@ -28,12 +28,12 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http';
+} from '../_lib/http.ts';
 import {
   checkRateLimit,
   sanitizeText,
   verifyAppCheckHeader,
-} from '../_lib/security';
+} from '../_lib/security.ts';
 
 const memorySessionCounts = new Map<string, { count: number; date: string }>();
 

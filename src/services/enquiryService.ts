@@ -1,8 +1,8 @@
-import { buildApiUrl, buildPublicApiHeaders } from '../lib/api';
-import type { EnquiryType, Lead, LeadAttribution, LeadConsent } from '../types';
-import { getLeadAttribution } from '../utils/attribution';
-import { validateEnquiryInput } from '../utils/propertyFilters';
-import { sanitizePlainText } from '../utils/rbac';
+import { buildApiUrl, buildPublicApiHeaders } from '../lib/api.ts';
+import type { EnquiryType, Lead, LeadAttribution, LeadConsent } from '../types/index.ts';
+import { getLeadAttribution } from '../utils/attribution.ts';
+import { validateEnquiryInput } from '../utils/propertyFilters.ts';
+import { sanitizePlainText } from '../utils/rbac.ts';
 
 const COOLDOWN_MS = 8_000;
 let lastEnquirySubmittedAt = 0;

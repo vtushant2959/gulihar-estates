@@ -12,8 +12,8 @@ import {
   generateLeadReference,
   isSafeWebUrl,
   sanitizePlainText,
-} from './rbac';
-import { sanitizeStorageFileName, validateUploadFile } from '../lib/storage';
+} from './rbac.ts';
+import { sanitizeStorageFileName, validateUploadFile } from '../lib/storage.ts';
 import {
   __resetAnalyticsGuardsForTest,
   initializeMarketingIntegrations,
@@ -21,63 +21,63 @@ import {
   setCookieConsentChoice,
   trackLeadConversion,
   trackPageView,
-} from '../lib/analytics';
-import { buildCanonicalUrl, seoDocIdFromPath } from '../services/seoService';
-import { buildSafeCsv, sanitizeCsvCell } from './csv';
+} from '../lib/analytics.ts';
+import { buildCanonicalUrl, seoDocIdFromPath } from '../services/seoService.ts';
+import { buildSafeCsv, sanitizeCsvCell } from './csv.ts';
 import {
   isValidEmail,
   sanitizeUploadFileName,
   validateUploadDescriptors,
-} from '../../functions/src/validation/pure';
+} from '../../functions/src/validation/pure.ts';
 import {
   buildEnquiryConfirmationEmail,
   buildSellPropertyMandateEmail,
-} from '../../functions/src/utils/emailTemplates';
-import { buildSocialShareUrls } from './shareLinks';
-import { buildFaqPageJsonLd, CATEGORY_FAQS, LOCATION_FAQS } from '../data/faqData';
-import { submitPublicEnquiry } from '../services/enquiryService';
-import { submitSellPropertyLead } from '../services/sellPropertyService';
-import { classifyAdminVerificationError } from '../lib/auth';
-import { parseAttributionFromUrl } from './attribution';
+} from '../../functions/src/utils/emailTemplates.ts';
+import { buildSocialShareUrls } from './shareLinks.ts';
+import { buildFaqPageJsonLd, CATEGORY_FAQS, LOCATION_FAQS } from '../data/faqData.ts';
+import { submitPublicEnquiry } from '../services/enquiryService.ts';
+import { submitSellPropertyLead } from '../services/sellPropertyService.ts';
+import { classifyAdminVerificationError } from '../lib/auth.ts';
+import { parseAttributionFromUrl } from './attribution.ts';
 import {
   getAllowedOrigins,
   hasHeaderInjection,
   normalizePhoneNumber,
   sanitizeAttribution,
   sanitizeSingleLineHeaderValue,
-} from '../../api/_lib/security';
+} from '../../api/_lib/security.ts';
 import {
   buildBusinessNotificationEmail,
   buildCustomerAcknowledgementEmail,
   buildSmtpDiagnosticEmail,
-} from '../../api/_lib/emailTemplates';
+} from '../../api/_lib/emailTemplates.ts';
 import {
   DEFAULT_GA4_MEASUREMENT_ID,
   DEFAULT_GSC_VERIFICATION,
   DEFAULT_GTM_CONTAINER_ID,
   resolveFrontendEnv,
-} from '../lib/env';
-import { buildApiUrl } from '../lib/api';
+} from '../lib/env.ts';
+import { buildApiUrl } from '../lib/api.ts';
 import {
   getFirebaseAdminEnv,
   getSmtpEnv,
   resolveFirebasePrivateKey,
   shouldEnforceAppCheck,
-} from '../../api/_lib/env';
-import healthHandler from '../../api/health';
-import enquiriesHandler from '../../api/enquiries';
-import sellPropertyHandler from '../../api/sell-property';
-import adminRolesHandler from '../../api/admin/roles';
+} from '../../api/_lib/env.ts';
+import healthHandler from '../../api/health.ts';
+import enquiriesHandler from '../../api/enquiries.ts';
+import sellPropertyHandler from '../../api/sell-property.ts';
+import adminRolesHandler from '../../api/admin/roles.ts';
 import privateDocumentHandler, {
   isValidPrivateDocumentPath,
-} from '../../api/admin/private-document';
+} from '../../api/admin/private-document.ts';
 import {
   handleCorsAndMethod,
   isOriginAllowed,
   parseJsonBody,
   type ApiRequest,
   type ApiResponse,
-} from '../../api/_lib/http';
+} from '../../api/_lib/http.ts';
 
 describe('RBAC Matrix & Access Helpers', () => {
   it('grants SUPER_ADMIN access to every admin module including admins', () => {

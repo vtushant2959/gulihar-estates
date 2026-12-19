@@ -3,7 +3,7 @@ import {
   getAdminDb,
   getAdminStorageBucket,
   isFirebaseAdminConfigured,
-} from './_lib/firebaseAdmin';
+} from './_lib/firebaseAdmin.ts';
 import {
   extractClientIp,
   handleCorsAndMethod,
@@ -11,8 +11,8 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from './_lib/http';
-import { dispatchLeadEmails } from './_lib/mailer';
+} from './_lib/http.ts';
+import { dispatchLeadEmails } from './_lib/mailer.ts';
 import {
   checkRateLimit,
   findIdempotentLead,
@@ -26,7 +26,7 @@ import {
   saveIdempotentLead,
   validateUploadDescriptors,
   verifyAppCheckHeader,
-} from './_lib/security';
+} from './_lib/security.ts';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!handleCorsAndMethod(req, res, ['POST'])) return;

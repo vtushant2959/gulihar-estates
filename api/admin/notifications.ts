@@ -1,17 +1,17 @@
-import { getAdminDb } from '../_lib/firebaseAdmin';
+import { getAdminDb } from '../_lib/firebaseAdmin.ts';
 import {
   handleCorsAndMethod,
   parseJsonBody,
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http';
+} from '../_lib/http.ts';
 import {
   dispatchLeadEmails,
   dispatchSmtpTestEmail,
   getSmtpConfigSummary,
-} from '../_lib/mailer';
-import { isServiceUnavailableError, sanitizeText, verifyAdminRequest } from '../_lib/security';
+} from '../_lib/mailer.ts';
+import { isServiceUnavailableError, sanitizeText, verifyAdminRequest } from '../_lib/security.ts';
 
 const VALID_LEAD_ID_REGEX = /^[a-zA-Z0-9_-]{4,128}$/;
 

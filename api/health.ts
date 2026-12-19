@@ -1,6 +1,6 @@
-import { getFirebaseAdminEnv, shouldEnforceAppCheck } from './_lib/env';
-import { handleCorsAndMethod, sendJson, type ApiRequest, type ApiResponse } from './_lib/http';
-import { getSmtpConfigSummary } from './_lib/mailer';
+import { getFirebaseAdminEnv, shouldEnforceAppCheck } from './_lib/env.ts';
+import { handleCorsAndMethod, sendJson, type ApiRequest, type ApiResponse } from './_lib/http.ts';
+import { getSmtpConfigSummary } from './_lib/mailer.ts';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!handleCorsAndMethod(req, res, ['GET'])) return;

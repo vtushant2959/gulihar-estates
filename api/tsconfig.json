@@ -1,9 +1,14 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
-    "types": [],
+    "types": ["node"],
     "lib": ["ES2022", "DOM"],
-    "skipLibCheck": true
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "skipLibCheck": true,
+    "noEmit": true
   },
   "include": ["./**/*.ts"],
   "exclude": ["../dist", "../functions", "../node_modules"]

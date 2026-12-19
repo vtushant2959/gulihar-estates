@@ -1,5 +1,5 @@
-import { ARCHITECTURAL_MEDIA } from './media';
-import type { Property } from '../types';
+import { ARCHITECTURAL_MEDIA } from './media.ts';
+import type { Property } from '../types/index.ts';
 
 /**
  * Sample property portfolio curated across Delhi NCR (Faridabad, Noida, Delhi, Other Locations).

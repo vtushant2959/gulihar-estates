@@ -6,8 +6,8 @@ import {
   uploadBytesResumable,
   type UploadMetadata,
 } from 'firebase/storage';
-import { storage } from './firebase';
-import { buildAdminApiHeaders, buildApiUrl } from './api';
+import { storage } from './firebase.ts';
+import { buildAdminApiHeaders, buildApiUrl } from './api.ts';
 
 export const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB before compression
 export const MAX_DOCUMENT_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB
