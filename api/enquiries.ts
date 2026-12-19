@@ -27,13 +27,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!handleCorsAndMethod(req, res, ['POST'])) return;
 
   const appCheckResult = await verifyAppCheckHeader(req.headers['x-firebase-appcheck']);
-  if (!appCheckResult.ok) {
+  if (appCheckResult.ok === false) {
     sendJson(res, appCheckResult.status, { error: appCheckResult.error });
     return;
   }
 
   const parsedBody = await parseJsonBody(req);
-  if (!parsedBody.ok) {
+  if (parsedBody.ok === false) {
     sendJson(res, parsedBody.status, { error: parsedBody.error });
     return;
   }

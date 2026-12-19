@@ -40,7 +40,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!handleCorsAndMethod(req, res, ['GET', 'POST'])) return;
 
   const authCheck = await verifyAdminRequest(req.headers.authorization, ADMIN_ROLES);
-  if (!authCheck.ok) {
+  if (authCheck.ok === false) {
     sendJson(res, authCheck.status, { error: authCheck.error });
     return;
   }
@@ -109,7 +109,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   const parsed = await parseJsonBody(req, 65_536);
-  if (!parsed.ok) {
+  if (parsed.ok === false) {
     sendJson(res, parsed.status, { error: parsed.error });
     return;
   }

@@ -23,7 +23,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     'ADMIN',
     'SALES_MANAGER',
   ]);
-  if (!authCheck.ok) {
+  if (authCheck.ok === false) {
     sendJson(res, authCheck.status, { error: authCheck.error });
     return;
   }
@@ -64,7 +64,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   const parsed = await parseJsonBody(req);
-  if (!parsed.ok) {
+  if (parsed.ok === false) {
     sendJson(res, parsed.status, { error: parsed.error });
     return;
   }

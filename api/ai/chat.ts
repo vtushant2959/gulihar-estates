@@ -272,13 +272,13 @@ export async function handleAiChatRequest(
   }
 
   const appCheckResult = await verifyAppCheckHeader(req.headers['x-firebase-appcheck']);
-  if (!appCheckResult.ok) {
+  if (appCheckResult.ok === false) {
     sendJson(res, appCheckResult.status, { error: appCheckResult.error });
     return;
   }
 
   const parsed = await parseJsonBody(req, 32_768);
-  if (!parsed.ok) {
+  if (parsed.ok === false) {
     sendJson(res, parsed.status, { error: parsed.error });
     return;
   }
@@ -502,7 +502,7 @@ export async function handleAiChatRequest(
     clientFactory: deps.geminiFactory,
   });
 
-  if (!geminiResult.ok) {
+  if (geminiResult.ok === false) {
     if (!isSandboxPreview) {
       await incrementTelemetryMetric(db, {
         totalConversations: isNewConversation ? 1 : 0,

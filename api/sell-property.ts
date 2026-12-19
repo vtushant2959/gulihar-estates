@@ -32,13 +32,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!handleCorsAndMethod(req, res, ['POST'])) return;
 
   const appCheckResult = await verifyAppCheckHeader(req.headers['x-firebase-appcheck']);
-  if (!appCheckResult.ok) {
+  if (appCheckResult.ok === false) {
     sendJson(res, appCheckResult.status, { error: appCheckResult.error });
     return;
   }
 
   const parsedBody = await parseJsonBody(req);
-  if (!parsedBody.ok) {
+  if (parsedBody.ok === false) {
     sendJson(res, parsedBody.status, { error: parsedBody.error });
     return;
   }
@@ -85,12 +85,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   const imageCheck = validateUploadDescriptors(body.imageDescriptors, 'image');
-  if (!imageCheck.ok) {
+  if (imageCheck.ok === false) {
     sendJson(res, 400, { error: imageCheck.error });
     return;
   }
   const docCheck = validateUploadDescriptors(body.documentDescriptors, 'document');
-  if (!docCheck.ok) {
+  if (docCheck.ok === false) {
     sendJson(res, 400, { error: docCheck.error });
     return;
   }
