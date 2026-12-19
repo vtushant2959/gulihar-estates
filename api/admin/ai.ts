@@ -1,27 +1,27 @@
 import {
   DEFAULT_AI_ASSISTANT_CONFIG,
   DEFAULT_AI_KNOWLEDGE_BASE,
-} from '../../src/data/aiKnowledgeBase.ts';
+} from '../../src/data/aiKnowledgeBase';
 import type {
   AiAssistantConfig,
   AiKnowledgeEntry,
   AiTelemetrySummary,
-} from '../../src/types/index.ts';
-import { getAiAssistantEnv, getFirebaseAdminEnv } from '../_lib/env.ts';
-import { FieldValue, getAdminDb, isFirebaseAdminConfigured } from '../_lib/firebaseAdmin.ts';
-import { pingGeminiDiagnostic } from '../_lib/geminiProvider.ts';
+} from '../../src/types';
+import { getAiAssistantEnv, getFirebaseAdminEnv } from '../_lib/env';
+import { FieldValue, getAdminDb, isFirebaseAdminConfigured } from '../_lib/firebaseAdmin';
+import { pingGeminiDiagnostic } from '../_lib/geminiProvider';
 import {
   handleCorsAndMethod,
   parseJsonBody,
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http.ts';
+} from '../_lib/http';
 import {
   ADMIN_ROLES,
   sanitizeText,
   verifyAdminRequest,
-} from '../_lib/security.ts';
+} from '../_lib/security';
 
 const EMPTY_TELEMETRY: AiTelemetrySummary = {
   totalConversations: 0,
@@ -40,7 +40,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!handleCorsAndMethod(req, res, ['GET', 'POST'])) return;
 
   const authCheck = await verifyAdminRequest(req.headers.authorization, ADMIN_ROLES);
-  if (authCheck.ok === false) {
+  if (!authCheck.ok) {
     sendJson(res, authCheck.status, { error: authCheck.error });
     return;
   }
@@ -109,7 +109,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   const parsed = await parseJsonBody(req, 65_536);
-  if (parsed.ok === false) {
+  if (!parsed.ok) {
     sendJson(res, parsed.status, { error: parsed.error });
     return;
   }

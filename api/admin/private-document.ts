@@ -1,12 +1,12 @@
-import { getAdminStorageBucket } from '../_lib/firebaseAdmin.ts';
+import { getAdminStorageBucket } from '../_lib/firebaseAdmin';
 import {
   handleCorsAndMethod,
   parseJsonBody,
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http.ts';
-import { isServiceUnavailableError, sanitizeText, verifyAdminRequest } from '../_lib/security.ts';
+} from '../_lib/http';
+import { isServiceUnavailableError, sanitizeText, verifyAdminRequest } from '../_lib/security';
 
 const PRIVATE_DOCUMENT_PATH_REGEX =
   /^sell-property\/[a-zA-Z0-9_-]{4,128}\/documents\/[a-zA-Z0-9._-]{1,160}$/;
@@ -42,13 +42,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     'ADMIN',
     'SALES_MANAGER',
   ]);
-  if (authCheck.ok === false) {
+  if (!authCheck.ok) {
     sendJson(res, authCheck.status, { error: authCheck.error });
     return;
   }
 
   const parsed = await parseJsonBody(req);
-  if (parsed.ok === false) {
+  if (!parsed.ok) {
     sendJson(res, parsed.status, { error: parsed.error });
     return;
   }

@@ -1,11 +1,11 @@
-import { FieldValue, getAdminAuth, getAdminDb } from '../_lib/firebaseAdmin.ts';
+import { FieldValue, getAdminAuth, getAdminDb } from '../_lib/firebaseAdmin';
 import {
   handleCorsAndMethod,
   parseJsonBody,
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http.ts';
+} from '../_lib/http';
 import {
   ADMIN_ROLES,
   isServiceUnavailableError,
@@ -13,7 +13,7 @@ import {
   sanitizeText,
   verifyAdminRequest,
   type AdminRole,
-} from '../_lib/security.ts';
+} from '../_lib/security';
 
 const ALLOWED_STATUSES = ['active', 'disabled', 'pending'] as const;
 type AdminStatus = (typeof ALLOWED_STATUSES)[number];
@@ -22,13 +22,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!handleCorsAndMethod(req, res, ['POST'])) return;
 
   const authCheck = await verifyAdminRequest(req.headers.authorization, ['SUPER_ADMIN']);
-  if (authCheck.ok === false) {
+  if (!authCheck.ok) {
     sendJson(res, authCheck.status, { error: authCheck.error });
     return;
   }
 
   const parsed = await parseJsonBody(req);
-  if (parsed.ok === false) {
+  if (!parsed.ok) {
     sendJson(res, parsed.status, { error: parsed.error });
     return;
   }

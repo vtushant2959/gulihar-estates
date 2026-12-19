@@ -2,14 +2,14 @@ import type { Firestore } from 'firebase-admin/firestore';
 import {
   DEFAULT_AI_ASSISTANT_CONFIG,
   DEFAULT_AI_KNOWLEDGE_BASE,
-} from '../../src/data/aiKnowledgeBase.ts';
+} from '../../src/data/aiKnowledgeBase';
 import {
   buildDeterministicAdvisorReply,
   detectSecurityOrPrivacyRisk,
   matchKnowledgeEntries,
   searchPublishedProperties,
-} from '../../src/utils/aiAdvisorEngine.ts';
-import { formatArea, formatInrPrice } from '../../src/utils/propertyFilters.ts';
+} from '../../src/utils/aiAdvisorEngine';
+import { formatArea, formatInrPrice } from '../../src/utils/propertyFilters';
 import type {
   AiAssistantConfig,
   AiKnowledgeEntry,
@@ -17,10 +17,10 @@ import type {
   AiPropertyCardData,
   AiProviderStatus,
   Property,
-} from '../../src/types/index.ts';
-import { getAiAssistantEnv } from '../_lib/env.ts';
-import { FieldValue, getAdminDb, isFirebaseAdminConfigured } from '../_lib/firebaseAdmin.ts';
-import { generateGroundedGeminiAdvice, type GeminiProviderInput } from '../_lib/geminiProvider.ts';
+} from '../../src/types';
+import { getAiAssistantEnv } from '../_lib/env';
+import { FieldValue, getAdminDb, isFirebaseAdminConfigured } from '../_lib/firebaseAdmin';
+import { generateGroundedGeminiAdvice, type GeminiProviderInput } from '../_lib/geminiProvider';
 import {
   extractClientIp,
   handleCorsAndMethod,
@@ -28,12 +28,12 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http.ts';
+} from '../_lib/http';
 import {
   checkRateLimit,
   sanitizeText,
   verifyAppCheckHeader,
-} from '../_lib/security.ts';
+} from '../_lib/security';
 
 const memorySessionCounts = new Map<string, { count: number; date: string }>();
 
@@ -272,13 +272,13 @@ export async function handleAiChatRequest(
   }
 
   const appCheckResult = await verifyAppCheckHeader(req.headers['x-firebase-appcheck']);
-  if (appCheckResult.ok === false) {
+  if (!appCheckResult.ok) {
     sendJson(res, appCheckResult.status, { error: appCheckResult.error });
     return;
   }
 
   const parsed = await parseJsonBody(req, 32_768);
-  if (parsed.ok === false) {
+  if (!parsed.ok) {
     sendJson(res, parsed.status, { error: parsed.error });
     return;
   }
@@ -502,7 +502,7 @@ export async function handleAiChatRequest(
     clientFactory: deps.geminiFactory,
   });
 
-  if (geminiResult.ok === false) {
+  if (!geminiResult.ok) {
     if (!isSandboxPreview) {
       await incrementTelemetryMetric(db, {
         totalConversations: isNewConversation ? 1 : 0,

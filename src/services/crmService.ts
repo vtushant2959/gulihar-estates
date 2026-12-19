@@ -13,8 +13,8 @@ import {
   where,
   type DocumentData,
 } from 'firebase/firestore';
-import { buildAdminApiHeaders, buildApiUrl } from '../lib/api.ts';
-import { db } from '../lib/firebase.ts';
+import { buildAdminApiHeaders, buildApiUrl } from '../lib/api';
+import { db } from '../lib/firebase';
 import {
   COLLECTIONS,
   handleFirestoreError,
@@ -22,8 +22,8 @@ import {
   OperationType,
   stripUndefined,
   toIsoString,
-} from '../lib/firestore.ts';
-import { deleteStorageObject } from '../lib/storage.ts';
+} from '../lib/firestore';
+import { deleteStorageObject } from '../lib/storage';
 import type {
   AdminAccountStatus,
   AdminRole,
@@ -33,8 +33,8 @@ import type {
   LeadActivity,
   LeadPriority,
   LeadStatus,
-} from '../types/index.ts';
-import { sanitizePlainText } from '../utils/rbac.ts';
+} from '../types';
+import { sanitizePlainText } from '../utils/rbac';
 
 function mapLeadDoc(
   id: string,

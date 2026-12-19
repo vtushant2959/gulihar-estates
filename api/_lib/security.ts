@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { Firestore } from 'firebase-admin/firestore';
-import { shouldEnforceAppCheck } from './env.ts';
-import { FieldValue, getAdminAppCheck, getAdminAuth, getAdminDb } from './firebaseAdmin.ts';
+import { shouldEnforceAppCheck } from './env';
+import { FieldValue, getAdminAppCheck, getAdminAuth, getAdminDb } from './firebaseAdmin';
 
 export const PRODUCTION_ALLOWED_ORIGINS = [
   'https://www.guliharestates.in',

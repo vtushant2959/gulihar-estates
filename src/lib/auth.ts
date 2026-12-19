@@ -8,9 +8,9 @@ import {
   type User,
 } from 'firebase/auth';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { auth, db, firebaseConfig } from './firebase.ts';
-import { COLLECTIONS, nowServerTimestamp, toIsoString } from './firestore.ts';
-import type { AdminAccountStatus, AdminRole, AdminUser } from '../types/index.ts';
+import { auth, db, firebaseConfig } from './firebase';
+import { COLLECTIONS, nowServerTimestamp, toIsoString } from './firestore';
+import type { AdminAccountStatus, AdminRole, AdminUser } from '../types';
 
 const VALID_ROLES: AdminRole[] = ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'SALES_MANAGER'];
 

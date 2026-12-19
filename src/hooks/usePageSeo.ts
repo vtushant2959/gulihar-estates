@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useEstate } from '../context/EstateContext';
-import { buildCanonicalUrl, PRODUCTION_SITE_URL } from '../services/seoService.ts';
+import { buildCanonicalUrl, PRODUCTION_SITE_URL } from '../services/seoService';
 
 interface PageSeoOptions {
   path?: string;

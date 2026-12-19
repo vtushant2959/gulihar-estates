@@ -1,14 +1,14 @@
 import nodemailer, { type SendMailOptions, type Transporter } from 'nodemailer';
 import type { Firestore } from 'firebase-admin/firestore';
-import { getSmtpEnv, type ResolvedSmtpEnv } from './env.ts';
-import { FieldValue } from './firebaseAdmin.ts';
-import { sanitizeSingleLineHeaderValue, hasHeaderInjection } from './security.ts';
+import { getSmtpEnv, type ResolvedSmtpEnv } from './env';
+import { FieldValue } from './firebaseAdmin';
+import { sanitizeSingleLineHeaderValue, hasHeaderInjection } from './security';
 import {
   buildBusinessNotificationEmail,
   buildCustomerAcknowledgementEmail,
   buildSmtpDiagnosticEmail,
   type LeadEmailPayload,
-} from './emailTemplates.ts';
+} from './emailTemplates';
 
 export interface SmtpConfigSummary {
   configured: boolean;

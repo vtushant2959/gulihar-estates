@@ -1,4 +1,4 @@
-import type { AdminRole } from '../types/index.ts';
+import type { AdminRole } from '../types';
 
 export type AdminModule =
   | 'overview'

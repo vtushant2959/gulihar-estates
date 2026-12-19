@@ -2,9 +2,9 @@ import { GoogleGenAI } from '@google/genai';
 import {
   buildKnowledgeEntryCopy,
   sanitizeAssistantOutputText,
-} from '../../src/utils/aiAdvisorEngine.ts';
-import { formatArea, formatInrPrice } from '../../src/utils/propertyFilters.ts';
-import type * as SrcTypes from '../../src/types/index.ts';
+} from '../../src/utils/aiAdvisorEngine';
+import { formatArea, formatInrPrice } from '../../src/utils/propertyFilters';
+import type * as SrcTypes from '../../src/types';
 
 export interface GeminiProviderInput {
   userMessage: string;

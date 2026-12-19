@@ -1,17 +1,17 @@
-import { getAdminDb } from '../_lib/firebaseAdmin.ts';
+import { getAdminDb } from '../_lib/firebaseAdmin';
 import {
   handleCorsAndMethod,
   parseJsonBody,
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from '../_lib/http.ts';
+} from '../_lib/http';
 import {
   dispatchLeadEmails,
   dispatchSmtpTestEmail,
   getSmtpConfigSummary,
-} from '../_lib/mailer.ts';
-import { isServiceUnavailableError, sanitizeText, verifyAdminRequest } from '../_lib/security.ts';
+} from '../_lib/mailer';
+import { isServiceUnavailableError, sanitizeText, verifyAdminRequest } from '../_lib/security';
 
 const VALID_LEAD_ID_REGEX = /^[a-zA-Z0-9_-]{4,128}$/;
 
@@ -23,7 +23,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     'ADMIN',
     'SALES_MANAGER',
   ]);
-  if (authCheck.ok === false) {
+  if (!authCheck.ok) {
     sendJson(res, authCheck.status, { error: authCheck.error });
     return;
   }
@@ -64,7 +64,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   const parsed = await parseJsonBody(req);
-  if (parsed.ok === false) {
+  if (!parsed.ok) {
     sendJson(res, parsed.status, { error: parsed.error });
     return;
   }

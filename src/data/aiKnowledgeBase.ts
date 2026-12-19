@@ -1,12 +1,12 @@
-import { CATEGORY_FAQS, LOCATION_FAQS } from './faqData.ts';
-import { SEED_SITE_CONTENT } from './seedContent.ts';
+import { CATEGORY_FAQS, LOCATION_FAQS } from './faqData';
+import { SEED_SITE_CONTENT } from './seedContent';
 import type {
   AiAssistantConfig,
   AiContextKey,
   AiKnowledgeEntry,
   AiLanguage,
   Property,
-} from '../types/index.ts';
+} from '../types';
 
 export const DEFAULT_AI_ASSISTANT_CONFIG: AiAssistantConfig = {
   enabled: true,

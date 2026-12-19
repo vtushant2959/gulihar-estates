@@ -1,6 +1,6 @@
 import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
-import { frontendEnv } from '../lib/env.ts';
-import { db } from '../lib/firebase.ts';
+import { frontendEnv } from '../lib/env';
+import { db } from '../lib/firebase';
 import {
   COLLECTIONS,
   handleFirestoreError,
@@ -8,9 +8,9 @@ import {
   OperationType,
   stripUndefined,
   toIsoString,
-} from '../lib/firestore.ts';
-import type { SeoPageConfig } from '../types/index.ts';
-import { sanitizePlainText } from '../utils/rbac.ts';
+} from '../lib/firestore';
+import type { SeoPageConfig } from '../types';
+import { sanitizePlainText } from '../utils/rbac';
 
 export const PRODUCTION_SITE_URL = frontendEnv.siteUrl;
 

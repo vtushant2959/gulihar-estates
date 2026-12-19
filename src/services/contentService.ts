@@ -1,5 +1,5 @@
 import { addDoc, collection, doc, getDoc, setDoc } from 'firebase/firestore';
-import { db } from '../lib/firebase.ts';
+import { db } from '../lib/firebase';
 import {
   COLLECTIONS,
   handleFirestoreError,
@@ -7,8 +7,8 @@ import {
   OperationType,
   stripUndefined,
   toIsoString,
-} from '../lib/firestore.ts';
-import type { MediaAssetRecord, SiteContent, SiteSettings } from '../types/index.ts';
+} from '../lib/firestore';
+import type { MediaAssetRecord, SiteContent, SiteSettings } from '../types';
 
 const SITE_CONTENT_DOC_ID = 'main';
 const PUBLIC_SETTINGS_DOC_ID = 'public';

@@ -1,4 +1,4 @@
-import { FieldValue, getAdminDb, isFirebaseAdminConfigured } from './_lib/firebaseAdmin.ts';
+import { FieldValue, getAdminDb, isFirebaseAdminConfigured } from './_lib/firebaseAdmin';
 import {
   extractClientIp,
   handleCorsAndMethod,
@@ -6,8 +6,8 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from './_lib/http.ts';
-import { dispatchLeadEmails } from './_lib/mailer.ts';
+} from './_lib/http';
+import { dispatchLeadEmails } from './_lib/mailer';
 import {
   ALLOWED_ENQUIRY_TYPES,
   checkRateLimit,
@@ -21,19 +21,19 @@ import {
   sanitizeText,
   saveIdempotentLead,
   verifyAppCheckHeader,
-} from './_lib/security.ts';
+} from './_lib/security';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!handleCorsAndMethod(req, res, ['POST'])) return;
 
   const appCheckResult = await verifyAppCheckHeader(req.headers['x-firebase-appcheck']);
-  if (appCheckResult.ok === false) {
+  if (!appCheckResult.ok) {
     sendJson(res, appCheckResult.status, { error: appCheckResult.error });
     return;
   }
 
   const parsedBody = await parseJsonBody(req);
-  if (parsedBody.ok === false) {
+  if (!parsedBody.ok) {
     sendJson(res, parsedBody.status, { error: parsedBody.error });
     return;
   }

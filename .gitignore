@@ -19,42 +19,24 @@ firebase-debug.log*
 firestore-debug.log*
 
 
-# Local development and sensitive files
+# Google AI Studio artifacts
 .aistudio/
+
+# Generated Firebase Functions files
 functions/lib/
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
 *.local
+service-account*.json
 *serviceAccount*.json
-*service-account*.json
-*firebase-adminsdk*.json
-credentials.json
 *.pem
 *.key
-*.jks
-*.keystore
-.env*
-!.env.example
+
+# Generated files
 node_modules/
 dist/
 .vercel/
 .firebase/
-
-
-# Local development and sensitive files
-.aistudio/
-functions/lib/
-*.local
-*serviceAccount*.json
-*service-account*.json
-*firebase-adminsdk*.json
-credentials.json
-*.pem
-*.key
-*.jks
-*.keystore
-.env*
-!.env.example
-node_modules/
-dist/
-.vercel/
-.firebase/
-

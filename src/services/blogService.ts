@@ -10,7 +10,7 @@ import {
   where,
   type DocumentData,
 } from 'firebase/firestore';
-import { db } from '../lib/firebase.ts';
+import { db } from '../lib/firebase';
 import {
   COLLECTIONS,
   handleFirestoreError,
@@ -18,11 +18,11 @@ import {
   OperationType,
   stripUndefined,
   toIsoString,
-} from '../lib/firestore.ts';
-import { deleteStorageObject } from '../lib/storage.ts';
-import type { BlogArticle, BlogStatus } from '../types/index.ts';
-import { slugify } from '../utils/propertyFilters.ts';
-import { sanitizePlainText } from '../utils/rbac.ts';
+} from '../lib/firestore';
+import { deleteStorageObject } from '../lib/storage';
+import type { BlogArticle, BlogStatus } from '../types';
+import { slugify } from '../utils/propertyFilters';
+import { sanitizePlainText } from '../utils/rbac';
 
 function mapBlogDoc(id: string, data: DocumentData): BlogArticle {
   const status: BlogStatus = data.status || (data.published ? 'Published' : 'Draft');

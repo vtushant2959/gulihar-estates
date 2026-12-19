@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import {
   canAccessModule,
@@ -12,8 +13,8 @@ import {
   generateLeadReference,
   isSafeWebUrl,
   sanitizePlainText,
-} from './rbac.ts';
-import { sanitizeStorageFileName, validateUploadFile } from '../lib/storage.ts';
+} from './rbac';
+import { sanitizeStorageFileName, validateUploadFile } from '../lib/storage';
 import {
   __resetAnalyticsGuardsForTest,
   initializeMarketingIntegrations,
@@ -21,63 +22,63 @@ import {
   setCookieConsentChoice,
   trackLeadConversion,
   trackPageView,
-} from '../lib/analytics.ts';
-import { buildCanonicalUrl, seoDocIdFromPath } from '../services/seoService.ts';
-import { buildSafeCsv, sanitizeCsvCell } from './csv.ts';
+} from '../lib/analytics';
+import { buildCanonicalUrl, seoDocIdFromPath } from '../services/seoService';
+import { buildSafeCsv, sanitizeCsvCell } from './csv';
 import {
   isValidEmail,
   sanitizeUploadFileName,
   validateUploadDescriptors,
-} from '../../functions/src/validation/pure.ts';
+} from '../../functions/src/validation/pure';
 import {
   buildEnquiryConfirmationEmail,
   buildSellPropertyMandateEmail,
-} from '../../functions/src/utils/emailTemplates.ts';
-import { buildSocialShareUrls } from './shareLinks.ts';
-import { buildFaqPageJsonLd, CATEGORY_FAQS, LOCATION_FAQS } from '../data/faqData.ts';
-import { submitPublicEnquiry } from '../services/enquiryService.ts';
-import { submitSellPropertyLead } from '../services/sellPropertyService.ts';
-import { classifyAdminVerificationError } from '../lib/auth.ts';
-import { parseAttributionFromUrl } from './attribution.ts';
+} from '../../functions/src/utils/emailTemplates';
+import { buildSocialShareUrls } from './shareLinks';
+import { buildFaqPageJsonLd, CATEGORY_FAQS, LOCATION_FAQS } from '../data/faqData';
+import { submitPublicEnquiry } from '../services/enquiryService';
+import { submitSellPropertyLead } from '../services/sellPropertyService';
+import { classifyAdminVerificationError } from '../lib/auth';
+import { parseAttributionFromUrl } from './attribution';
 import {
   getAllowedOrigins,
   hasHeaderInjection,
   normalizePhoneNumber,
   sanitizeAttribution,
   sanitizeSingleLineHeaderValue,
-} from '../../api/_lib/security.ts';
+} from '../../api/_lib/security';
 import {
   buildBusinessNotificationEmail,
   buildCustomerAcknowledgementEmail,
   buildSmtpDiagnosticEmail,
-} from '../../api/_lib/emailTemplates.ts';
+} from '../../api/_lib/emailTemplates';
 import {
   DEFAULT_GA4_MEASUREMENT_ID,
   DEFAULT_GSC_VERIFICATION,
   DEFAULT_GTM_CONTAINER_ID,
   resolveFrontendEnv,
-} from '../lib/env.ts';
-import { buildApiUrl } from '../lib/api.ts';
+} from '../lib/env';
+import { buildApiUrl } from '../lib/api';
 import {
   getFirebaseAdminEnv,
   getSmtpEnv,
   resolveFirebasePrivateKey,
   shouldEnforceAppCheck,
-} from '../../api/_lib/env.ts';
-import healthHandler from '../../api/health.ts';
-import enquiriesHandler from '../../api/enquiries.ts';
-import sellPropertyHandler from '../../api/sell-property.ts';
-import adminRolesHandler from '../../api/admin/roles.ts';
+} from '../../api/_lib/env';
+import healthHandler from '../../api/health';
+import enquiriesHandler from '../../api/enquiries';
+import sellPropertyHandler from '../../api/sell-property';
+import adminRolesHandler from '../../api/admin/roles';
 import privateDocumentHandler, {
   isValidPrivateDocumentPath,
-} from '../../api/admin/private-document.ts';
+} from '../../api/admin/private-document';
 import {
   handleCorsAndMethod,
   isOriginAllowed,
   parseJsonBody,
   type ApiRequest,
   type ApiResponse,
-} from '../../api/_lib/http.ts';
+} from '../../api/_lib/http';
 
 describe('RBAC Matrix & Access Helpers', () => {
   it('grants SUPER_ADMIN access to every admin module including admins', () => {
@@ -1026,6 +1027,66 @@ describe('Environment Validation Governance & Vercel Serverless Safety', () => {
     assert.equal(isValidPrivateDocumentPath('sell-property/lead1/documents/%2e%2e/secret.pdf'), null);
     assert.equal(isValidPrivateDocumentPath('sell-property\\lead1\\documents\\deed.pdf'), null);
     assert.equal(isValidPrivateDocumentPath('properties/prop1/images/hero.jpg'), null);
+  });
+
+  it('prevents ERR_REQUIRE_ESM regression and locks down backend TS and vercel.json hygiene', () => {
+    const req = createRequire(import.meta.url);
+    const adminApp = req('firebase-admin/app');
+    const adminAuth = req('firebase-admin/auth');
+    const adminFirestore = req('firebase-admin/firestore');
+    const adminStorage = req('firebase-admin/storage');
+    const adminAppCheck = req('firebase-admin/app-check');
+    const jwksRsa = req('jwks-rsa');
+    const jose = req('jose');
+
+    assert.equal(typeof adminApp.initializeApp, 'function');
+    assert.equal(typeof adminAuth.getAuth, 'function');
+    assert.equal(typeof adminFirestore.getFirestore, 'function');
+    assert.equal(typeof adminStorage.getStorage, 'function');
+    assert.equal(typeof adminAppCheck.getAppCheck, 'function');
+    assert.equal(typeof jwksRsa, 'function');
+    assert.equal(typeof jose.jwtVerify, 'function');
+
+    const rootPkg = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8')
+    ) as {
+      dependencies: Record<string, string>;
+      devDependencies: Record<string, string>;
+      engines?: { node?: string };
+    };
+    const lock = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), 'package-lock.json'), 'utf8')
+    ) as {
+      packages: Record<string, { version?: string }>;
+    };
+
+    assert.ok(lock.packages['node_modules/firebase-admin']?.version?.startsWith('13.'));
+    assert.ok(lock.packages['node_modules/jwks-rsa']?.version?.startsWith('3.'));
+    assert.ok(lock.packages['node_modules/jose']?.version?.startsWith('4.'));
+    assert.match(lock.packages['node_modules/esbuild']?.version ?? '', /^0\.(27|28)\./);
+    assert.ok(rootPkg.engines?.node);
+    assert.equal(fs.existsSync(path.resolve(process.cwd(), 'bun.lock')), false);
+
+    const rootTsconfig = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), 'tsconfig.json'), 'utf8')
+    ) as { exclude?: string[] };
+    assert.ok(rootTsconfig.exclude?.includes('api'));
+
+    const apiTsconfig = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), 'api/tsconfig.json'), 'utf8')
+    ) as { compilerOptions?: { types?: string[]; noEmit?: boolean } };
+    assert.deepEqual(apiTsconfig.compilerOptions?.types, ['node']);
+    assert.equal(apiTsconfig.compilerOptions?.types?.includes('vite/client'), false);
+    assert.equal(apiTsconfig.compilerOptions?.noEmit, true);
+
+    const vercelConfig = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), 'vercel.json'), 'utf8')
+    ) as { rewrites: Array<{ source: string; destination: string }> };
+    assert.equal(
+      vercelConfig.rewrites.some((r) => r.source === '/api/(.*)' && r.destination === '/api/$1'),
+      false,
+      'vercel.json must not contain an unnecessary /api/(.*) self-rewrite'
+    );
   });
 });
 

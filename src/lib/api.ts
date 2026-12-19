@@ -1,6 +1,6 @@
 import { getToken as getAppCheckToken } from 'firebase/app-check';
-import { frontendEnv } from './env.ts';
-import { appCheck, auth } from './firebase.ts';
+import { frontendEnv } from './env';
+import { appCheck, auth } from './firebase';
 
 /**
  * Resolves a backend API endpoint.

@@ -10,17 +10,17 @@ import {
   extractPropertyRequirements,
   parseIndianBudget,
   searchPublishedProperties,
-} from './aiAdvisorEngine.ts';
+} from './aiAdvisorEngine';
 import {
   canAccessModule,
   canConfigureAiLimits,
   canEditAiKnowledge,
-} from './rbac.ts';
-import { getAiAssistantEnv } from '../../api/_lib/env.ts';
-import { handleAiChatRequest } from '../../api/ai/chat.ts';
-import adminAiHandler from '../../api/admin/ai.ts';
-import type { ApiRequest, ApiResponse } from '../../api/_lib/http.ts';
-import type { Property } from '../types/index.ts';
+} from './rbac';
+import { getAiAssistantEnv } from '../../api/_lib/env';
+import { handleAiChatRequest } from '../../api/ai/chat';
+import adminAiHandler from '../../api/admin/ai';
+import type { ApiRequest, ApiResponse } from '../../api/_lib/http';
+import type { Property } from '../types';
 
 function makeMockProperty(overrides: Partial<Property>): Property {
   return {

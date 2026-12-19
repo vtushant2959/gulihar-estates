@@ -1,18 +1,30 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "lib": ["ES2022", "DOM"],
-    "types": [],
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
     "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
-    "skipLibCheck": true,
-    "isolatedModules": true,
     "resolveJsonModule": true,
-    "rewriteRelativeImportExtensions": true,
-    "allowImportingTsExtensions": true
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true
   },
-  "include": ["./**/*.ts"],
-  "exclude": ["../node_modules", "../dist", "../functions"]
+  "include": [
+    "./**/*.ts",
+    "../src/data/aiKnowledgeBase.ts",
+    "../src/data/faqData.ts",
+    "../src/data/seedContent.ts",
+    "../src/data/media.ts",
+    "../src/utils/aiAdvisorEngine.ts",
+    "../src/utils/propertyFilters.ts",
+    "../src/types/**/*.ts"
+  ],
+  "exclude": [
+    "../node_modules",
+    "../dist",
+    "../functions"
+  ]
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { Lead, Property } from '../types/index.ts';
+import type { Lead, Property } from '../types';
 import {
   DEFAULT_PROPERTY_FILTERS,
   buildWhatsAppUrl,
@@ -12,7 +12,7 @@ import {
   sortProperties,
   validateEnquiryInput,
   validateSellWizardStep,
-} from './propertyFilters.ts';
+} from './propertyFilters';
 
 const sampleProps: Property[] = [
   {

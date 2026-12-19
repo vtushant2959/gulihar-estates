@@ -18,7 +18,7 @@ import {
   type AppCheck,
 } from 'firebase/app-check';
 import registeredWebConfig from './firebaseConfig.json';
-import { frontendEnv } from './env.ts';
+import { frontendEnv } from './env';
 
 /**
  * Firebase Web Application Configuration

@@ -3,7 +3,7 @@ import {
   getAdminDb,
   getAdminStorageBucket,
   isFirebaseAdminConfigured,
-} from './_lib/firebaseAdmin.ts';
+} from './_lib/firebaseAdmin';
 import {
   extractClientIp,
   handleCorsAndMethod,
@@ -11,8 +11,8 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from './_lib/http.ts';
-import { dispatchLeadEmails } from './_lib/mailer.ts';
+} from './_lib/http';
+import { dispatchLeadEmails } from './_lib/mailer';
 import {
   checkRateLimit,
   findIdempotentLead,
@@ -26,19 +26,19 @@ import {
   saveIdempotentLead,
   validateUploadDescriptors,
   verifyAppCheckHeader,
-} from './_lib/security.ts';
+} from './_lib/security';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!handleCorsAndMethod(req, res, ['POST'])) return;
 
   const appCheckResult = await verifyAppCheckHeader(req.headers['x-firebase-appcheck']);
-  if (appCheckResult.ok === false) {
+  if (!appCheckResult.ok) {
     sendJson(res, appCheckResult.status, { error: appCheckResult.error });
     return;
   }
 
   const parsedBody = await parseJsonBody(req);
-  if (parsedBody.ok === false) {
+  if (!parsedBody.ok) {
     sendJson(res, parsedBody.status, { error: parsedBody.error });
     return;
   }
@@ -85,12 +85,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   const imageCheck = validateUploadDescriptors(body.imageDescriptors, 'image');
-  if (imageCheck.ok === false) {
+  if (!imageCheck.ok) {
     sendJson(res, 400, { error: imageCheck.error });
     return;
   }
   const docCheck = validateUploadDescriptors(body.documentDescriptors, 'document');
-  if (docCheck.ok === false) {
+  if (!docCheck.ok) {
     sendJson(res, 400, { error: docCheck.error });
     return;
   }

@@ -1,4 +1,4 @@
-import { PRODUCTION_SITE_URL } from '../services/seoService.ts';
+import { PRODUCTION_SITE_URL } from '../services/seoService';
 
 export interface ShareUrls {
   canonicalUrl: string;

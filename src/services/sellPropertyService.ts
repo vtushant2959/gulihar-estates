@@ -1,9 +1,9 @@
-import { buildApiUrl, buildPublicApiHeaders } from '../lib/api.ts';
-import { validateUploadFile } from '../lib/storage.ts';
-import type { Lead, PrivateDocumentAsset } from '../types/index.ts';
-import { getLeadAttribution } from '../utils/attribution.ts';
-import { validateSellWizardStep, type SellWizardFormState } from '../utils/propertyFilters.ts';
-import { sanitizePlainText } from '../utils/rbac.ts';
+import { buildApiUrl, buildPublicApiHeaders } from '../lib/api';
+import { validateUploadFile } from '../lib/storage';
+import type { Lead, PrivateDocumentAsset } from '../types';
+import { getLeadAttribution } from '../utils/attribution';
+import { validateSellWizardStep, type SellWizardFormState } from '../utils/propertyFilters';
+import { sanitizePlainText } from '../utils/rbac';
 
 const SELL_COOLDOWN_MS = 10_000;
 let lastSellSubmissionAt = 0;

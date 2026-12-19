@@ -1,4 +1,4 @@
-import type { LeadAttribution } from '../types/index.ts';
+import type { LeadAttribution } from '../types';
 
 const FIRST_TOUCH_STORAGE_KEY = 'ge_first_touch_attribution_v1';
 const LAST_TOUCH_STORAGE_KEY = 'ge_last_touch_attribution_v1';
