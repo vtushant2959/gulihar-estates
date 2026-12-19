@@ -8,7 +8,7 @@ export interface ShareUrls {
 }
 
 /**
- * Builds canonical social media sharing URLs anchored on https://guliharestates.in
+ * Builds canonical social media sharing URLs anchored on https://www.guliharestates.in
  * so shared property listings and editorial articles always preserve brand attribution.
  */
 export function buildSocialShareUrls(pathOrUrl: string, title: string): ShareUrls {

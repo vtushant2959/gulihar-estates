@@ -277,11 +277,11 @@ export const SEED_SEO_CONFIGS: SeoPageConfig[] = [
     title: 'Gulihar Estates: Spaces That Define Living | Real Estate Across Delhi NCR',
     description:
       'Discover residential homes, commercial SCO spaces, shops, studio apartments, industrial facilities, and agricultural land across Faridabad, Noida, Delhi, and wider NCR.',
-    canonicalUrl: 'https://guliharestates.in/',
+    canonicalUrl: 'https://www.guliharestates.in/',
     ogTitle: 'Gulihar Estates: Spaces That Define Living',
     ogDescription:
       'Your property journey across Delhi NCR: residential, commercial, industrial, agricultural land, and owner representation.',
-    ogImage: '/assets/aistudio/gulihar_bb1aa85c.png',
+    ogImage: '/images/brand/og-brand-card.png',
     noIndex: false,
   },
   {
@@ -290,7 +290,7 @@ export const SEED_SEO_CONFIGS: SeoPageConfig[] = [
     title: 'Explore Properties Across Delhi NCR | Gulihar Estates',
     description:
       'Filter independent builder floors, residential plots, flats, SCO spaces, shops, studio apartments, warehouses, and agricultural land across Faridabad, Noida, and Delhi.',
-    canonicalUrl: 'https://guliharestates.in/properties',
+    canonicalUrl: 'https://www.guliharestates.in/properties',
     ogTitle: 'Property Discovery | Gulihar Estates',
     ogDescription: 'Search properties by location and category across Delhi NCR.',
     ogImage: ARCHITECTURAL_MEDIA.penthouseInterior,
@@ -302,7 +302,7 @@ export const SEED_SEO_CONFIGS: SeoPageConfig[] = [
     title: 'Properties in Faridabad: Residential, Commercial & Land | Gulihar Estates',
     description:
       'Browse independent builder floors, residential plots, flats, SCO spaces, industrial properties, and land in Faridabad.',
-    canonicalUrl: 'https://guliharestates.in/properties/faridabad',
+    canonicalUrl: 'https://www.guliharestates.in/properties/faridabad',
     ogTitle: 'Properties in Faridabad | Gulihar Estates',
     ogDescription: 'Explore curated real estate categories across Faridabad.',
     ogImage: ARCHITECTURAL_MEDIA.courtyardEstate,
@@ -314,7 +314,7 @@ export const SEED_SEO_CONFIGS: SeoPageConfig[] = [
     title: 'Properties in Noida: Flats, Plots, Shops & Studio Apartments | Gulihar Estates',
     description:
       'Explore flats, residential plots, commercial shops, studio apartments, and leasing options across Noida with Gulihar Estates.',
-    canonicalUrl: 'https://guliharestates.in/properties/noida',
+    canonicalUrl: 'https://www.guliharestates.in/properties/noida',
     ogTitle: 'Properties in Noida | Gulihar Estates',
     ogDescription: 'Discover residential and commercial real estate possibilities in Noida.',
     ogImage: ARCHITECTURAL_MEDIA.commercialTower,
@@ -326,7 +326,7 @@ export const SEED_SEO_CONFIGS: SeoPageConfig[] = [
     title: 'Properties in Delhi: Builder Floors & Commercial Shops | Gulihar Estates',
     description:
       'Explore independent builder floors, neighborhood shops, and bespoke advisory across key Delhi localities.',
-    canonicalUrl: 'https://guliharestates.in/properties/delhi',
+    canonicalUrl: 'https://www.guliharestates.in/properties/delhi',
     ogTitle: 'Properties in Delhi | Gulihar Estates',
     ogDescription: 'Independent floors, commercial shops, and private advisory in Delhi.',
     ogImage: ARCHITECTURAL_MEDIA.heroVilla,
@@ -338,7 +338,7 @@ export const SEED_SEO_CONFIGS: SeoPageConfig[] = [
     title: 'Agricultural Land in Delhi NCR | Gulihar Estates',
     description:
       'Explore contiguous agricultural land opportunities across Faridabad and wider NCR corridors with transparent advisory.',
-    canonicalUrl: 'https://guliharestates.in/properties/agricultural-land',
+    canonicalUrl: 'https://www.guliharestates.in/properties/agricultural-land',
     ogTitle: 'Agricultural Land | Gulihar Estates',
     ogDescription: 'Dedicated consultation for agricultural landholdings across NCR corridors.',
     ogImage: ARCHITECTURAL_MEDIA.aerialLand,
@@ -350,7 +350,7 @@ export const SEED_SEO_CONFIGS: SeoPageConfig[] = [
     title: 'Sell Your Property Across Delhi NCR | Gulihar Estates',
     description:
       'Have a property to sell? Submit your residential, commercial, industrial, or land property details to connect with Gulihar Estates.',
-    canonicalUrl: 'https://guliharestates.in/sell-your-property',
+    canonicalUrl: 'https://www.guliharestates.in/sell-your-property',
     ogTitle: "Have a Property to Sell? Let's Find Its Next Owner.",
     ogDescription:
       'Submit your property details across Faridabad, Noida, Delhi, and wider NCR for discreet advisory.',
@@ -363,10 +363,10 @@ export const SEED_SEO_CONFIGS: SeoPageConfig[] = [
     title: 'About Gulihar Estates: Built Around Spaces. Guided by People.',
     description:
       'Meet Sunil Gulihar and Satvik Gulihar of Gulihar Estates, offering personalized real estate advisory across Faridabad, Noida, Delhi, and wider NCR.',
-    canonicalUrl: 'https://guliharestates.in/about',
+    canonicalUrl: 'https://www.guliharestates.in/about',
     ogTitle: 'About Gulihar Estates',
     ogDescription: 'Built Around Spaces. Guided by People. Real estate advisory across Delhi NCR.',
-    ogImage: '/assets/aistudio/gulihar_bb1aa85c.png',
+    ogImage: '/images/brand/og-brand-card.png',
     noIndex: false,
   },
   {
@@ -375,7 +375,7 @@ export const SEED_SEO_CONFIGS: SeoPageConfig[] = [
     title: 'Real Estate Advisory & Property Services | Gulihar Estates',
     description:
       'Property buying, selling, rentals, leasing, investment consultation, and valuation assistance across Delhi NCR.',
-    canonicalUrl: 'https://guliharestates.in/services',
+    canonicalUrl: 'https://www.guliharestates.in/services',
     ogTitle: 'Property Services | Gulihar Estates',
     ogDescription: 'Comprehensive residential, commercial, industrial, and land advisory services.',
     ogImage: ARCHITECTURAL_MEDIA.commercialTower,
@@ -387,7 +387,7 @@ export const SEED_SEO_CONFIGS: SeoPageConfig[] = [
     title: 'Real Estate Investment Consultation | Gulihar Estates',
     description:
       'Measured consultation across residential plots, commercial SCOs, industrial spaces, and land opportunities in Delhi NCR.',
-    canonicalUrl: 'https://guliharestates.in/investment',
+    canonicalUrl: 'https://www.guliharestates.in/investment',
     ogTitle: 'Real Estate. Considered Differently. | Gulihar Estates',
     ogDescription: 'Measured investment advisory across residential, commercial, and land opportunities.',
     ogImage: ARCHITECTURAL_MEDIA.aerialLand,
@@ -399,7 +399,7 @@ export const SEED_SEO_CONFIGS: SeoPageConfig[] = [
     title: 'Insights & Market Perspectives | Gulihar Estates',
     description:
       'Editorial perspectives on architecture, residential formats, SCO commercial trends, and land diligence across Delhi NCR.',
-    canonicalUrl: 'https://guliharestates.in/insights',
+    canonicalUrl: 'https://www.guliharestates.in/insights',
     ogTitle: 'Insights | Gulihar Estates',
     ogDescription: 'Editorial perspectives on residential, commercial, industrial, and land real estate.',
     ogImage: ARCHITECTURAL_MEDIA.courtyardEstate,
@@ -411,10 +411,10 @@ export const SEED_SEO_CONFIGS: SeoPageConfig[] = [
     title: 'Contact Gulihar Estates | Speak With Our Advisors',
     description:
       'Connect with Sunil Gulihar and Satvik Gulihar via phone, WhatsApp, or private enquiry for property guidance across Delhi NCR.',
-    canonicalUrl: 'https://guliharestates.in/contact',
+    canonicalUrl: 'https://www.guliharestates.in/contact',
     ogTitle: 'Contact Gulihar Estates',
     ogDescription: 'Start a conversation about your residential, commercial, industrial, or land requirements.',
-    ogImage: '/assets/aistudio/gulihar_bb1aa85c.png',
+    ogImage: '/images/brand/og-brand-card.png',
     noIndex: false,
   },
 ];

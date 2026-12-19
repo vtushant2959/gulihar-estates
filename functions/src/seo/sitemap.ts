@@ -1,7 +1,7 @@
 import * as admin from 'firebase-admin';
 import { onRequest } from 'firebase-functions/v2/https';
 
-const SITE_URL = 'https://guliharestates.in';
+const SITE_URL = 'https://www.guliharestates.in';
 
 const STATIC_ROUTES: { path: string; changefreq: string; priority: string }[] = [
   { path: '/', changefreq: 'weekly', priority: '1.0' },
@@ -26,10 +26,12 @@ const STATIC_ROUTES: { path: string; changefreq: string; priority: string }[] = 
   { path: '/properties/agricultural-land', changefreq: 'weekly', priority: '0.9' },
   { path: '/properties/land', changefreq: 'weekly', priority: '0.8' },
   { path: '/properties/land/other-land-and-plots', changefreq: 'weekly', priority: '0.8' },
+  { path: '/properties/rental', changefreq: 'weekly', priority: '0.85' },
   { path: '/properties/rentals', changefreq: 'weekly', priority: '0.8' },
   { path: '/properties/rentals/residential-rentals', changefreq: 'weekly', priority: '0.8' },
   { path: '/properties/rentals/commercial-rentals', changefreq: 'weekly', priority: '0.8' },
   { path: '/properties/rentals/industrial-rentals', changefreq: 'weekly', priority: '0.8' },
+  { path: '/properties/investment', changefreq: 'weekly', priority: '0.85' },
   { path: '/residential-properties-in-faridabad', changefreq: 'weekly', priority: '0.8' },
   { path: '/builder-floors-in-faridabad', changefreq: 'weekly', priority: '0.8' },
   { path: '/flats-in-noida', changefreq: 'weekly', priority: '0.8' },
@@ -71,7 +73,7 @@ function toLastMod(value: unknown): string | null {
 }
 
 /**
- * Dynamic XML Sitemap served at https://guliharestates.in/sitemap.xml
+ * Dynamic XML Sitemap served at https://www.guliharestates.in/sitemap.xml
  * Combines static discovery routes with live published Firestore properties,
  * active locations, and published blog insights.
  */

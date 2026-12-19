@@ -112,7 +112,7 @@ export function AdminUsersPanel() {
       if (!response.ok || !payload?.ok) {
         throw new Error(
           payload?.error ||
-            'Unable to synchronize admin role via /api/admin/roles. Ensure Cloud Functions are deployed and you are signed in as SUPER_ADMIN.'
+            'Unable to synchronize admin role via /api/admin/roles. Ensure Vercel Firebase Admin credentials are configured and you are signed in as SUPER_ADMIN.'
         );
       }
 
@@ -164,7 +164,7 @@ export function AdminUsersPanel() {
           <p>
             For maximum security, Firebase Authentication accounts should be provisioned with matching custom claims
             via the trusted CLI script (<code className="font-mono text-[#171917]">node scripts/provision-super-admin.mjs</code>)
-            or the deployed <code className="font-mono text-[#171917]">manageAdminRole</code> Cloud Function (requires Blaze plan).
+            or the authenticated <code className="font-mono text-[#171917]">/api/admin/roles</code> Vercel endpoint.
             Disabling an account below immediately revokes Firestore and CMS access.
           </p>
         </div>

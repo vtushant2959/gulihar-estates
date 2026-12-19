@@ -24,7 +24,7 @@ function setMetaTag(attr: 'name' | 'property', key: string, content: string) {
 }
 
 function resolveAbsoluteUrl(urlOrPath: string): string {
-  if (!urlOrPath) return `${PRODUCTION_SITE_URL}/assets/aistudio/gulihar_bb1aa85c.png`;
+  if (!urlOrPath) return `${PRODUCTION_SITE_URL}/images/brand/og-brand-card.png`;
   if (/^https?:\/\//i.test(urlOrPath)) return urlOrPath;
   const normalized = urlOrPath.startsWith('/') ? urlOrPath : `/${urlOrPath}`;
   return `${PRODUCTION_SITE_URL}${normalized}`;
@@ -46,7 +46,7 @@ export function usePageSeo(options: PageSeoOptions = {}) {
   const finalOgTitle = matchedConfig?.ogTitle || finalTitle;
   const finalOgDescription = matchedConfig?.ogDescription || finalDescription;
   const finalOgImage = resolveAbsoluteUrl(
-    matchedConfig?.ogImage || options.ogImage || '/assets/aistudio/gulihar_bb1aa85c.png'
+    matchedConfig?.ogImage || options.ogImage || '/images/brand/og-brand-card.png'
   );
   const finalOgType = options.ogType || 'website';
   const isAdminRoute = targetPath.startsWith('/admin');

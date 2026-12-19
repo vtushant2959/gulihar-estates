@@ -281,6 +281,18 @@ test('validateEnquiryInput and validateSellWizardStep catch invalid fields and p
   });
   assert.deepEqual(valid, {});
 
+  const missingConsentAndLoc = validateEnquiryInput({
+    fullName: 'Aarav Sharma',
+    phone: '+91 9220123800',
+    email: 'aarav@example.com',
+    location: '',
+    requireLocation: true,
+    privacyAccepted: false,
+    requirePrivacyConsent: true,
+  });
+  assert.ok(missingConsentAndLoc.location);
+  assert.ok(missingConsentAndLoc.privacyAccepted);
+
   const emptySell = {
     fullName: '',
     mobile: '123',

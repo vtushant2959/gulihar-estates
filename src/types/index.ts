@@ -228,6 +228,7 @@ export type EnquiryType =
   | 'SELL PROPERTY LEAD'
   | 'Rent a Property'
   | 'Commercial Property Enquiry'
+  | 'Industrial Property Enquiry'
   | 'Agricultural Land Enquiry'
   | 'Investment Enquiry'
   | 'Property Consultation';
@@ -236,10 +237,62 @@ export type LeadStatus =
   | 'New'
   | 'Contacted'
   | 'Qualified'
+  | 'Follow-up Required'
   | 'Site Visit Scheduled'
   | 'Negotiation'
   | 'Converted'
+  | 'Closed'
   | 'Lost';
+
+export type LeadPriority = 'Low' | 'Normal' | 'High' | 'Urgent';
+
+export interface LeadAttribution {
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_term?: string;
+  utm_content?: string;
+  gclid?: string;
+  gbraid?: string;
+  wbraid?: string;
+  fbclid?: string;
+  landingUrl?: string;
+  referrer?: string;
+  firstTouchSource?: string;
+  firstTouchMedium?: string;
+  firstTouchCampaign?: string;
+}
+
+export interface LeadConsent {
+  privacyAccepted: boolean;
+  marketingOptIn: boolean;
+  recordedAt?: string;
+}
+
+export interface EmailNotificationStatus {
+  overallStatus: 'sent' | 'partial' | 'failed' | 'pending';
+  businessStatus?: 'sent' | 'failed';
+  customerStatus?: 'sent' | 'failed';
+  lastAttemptAt?: string;
+  errorSummary?: string | null;
+}
+
+export interface EmailLogRecord {
+  id: string;
+  leadId: string;
+  leadCollection: 'enquiries' | 'sellPropertyLeads';
+  referenceNumber: string;
+  kind: 'business_notification' | 'customer_acknowledgement' | 'admin_test';
+  recipientEmail: string;
+  subject: string;
+  status: 'sent' | 'failed';
+  messageId?: string | null;
+  accepted?: string[];
+  rejected?: string[];
+  attemptCount?: number;
+  errorSummary?: string | null;
+  createdAt: string;
+}
 
 export interface SellPropertyLeadDetails {
   whatsappNumber?: string;
@@ -260,6 +313,16 @@ export interface SellPropertyLeadDetails {
   consentAccepted: boolean;
 }
 
+export interface SiteVisitRequestDetails {
+  propertyTitle?: string;
+  propertyId?: string;
+  propertyRefId?: string;
+  preferredDate?: string;
+  preferredTime?: string;
+  visitorCount?: string;
+  confirmationStatus?: 'Pending Advisory Confirmation' | 'Confirmed' | 'Rescheduled';
+}
+
 export interface Lead {
   id: string;
   referenceNumber?: string;
@@ -276,10 +339,21 @@ export interface Lead {
   budget: string;
   message: string;
   source?: string;
+  leadSourceChannel?: string;
+  preferredContactMethod?: string;
+  preferredContactTime?: string;
+  timeline?: string;
+  referencedPropertyIds?: string[];
+  aiSummary?: string;
+  siteVisitDetails?: SiteVisitRequestDetails;
   sellDetails?: SellPropertyLeadDetails;
   status: LeadStatus;
+  priority?: LeadPriority;
   assignedTo: string;
   followUpDate?: string;
+  attribution?: LeadAttribution;
+  consent?: LeadConsent;
+  emailNotification?: EmailNotificationStatus;
   notes: string[];
   createdAt: string;
   updatedAt: string;
@@ -427,8 +501,10 @@ export interface MediaAssetRecord {
 
 export interface SiteSettings {
   siteUrl: string;
+  ga4MeasurementId?: string;
   gtmContainerId?: string;
   gscVerificationToken?: string;
+  bingVerificationToken?: string;
   appCheckEnabled: boolean;
   maintenanceMode: boolean;
   updatedAt?: string;
@@ -454,3 +530,179 @@ export interface PropertyFilterState {
 }
 
 export type PropertySortOption = 'newest' | 'price-asc' | 'price-desc' | 'area-desc';
+
+export type AiLanguage = 'en' | 'hi' | 'hinglish';
+
+export type AiAnimationIntensity = 'standard' | 'subtle' | 'minimal';
+
+export type AiAssistantMode = 'ai' | 'fallback';
+
+export type AiProviderStatus =
+  | 'live'
+  | 'fallback_missing_key'
+  | 'fallback_disabled'
+  | 'fallback_quota'
+  | 'fallback_error'
+  | 'sandbox';
+
+export type AiIntentType =
+  | 'property_search'
+  | 'property_details'
+  | 'faq_service'
+  | 'lead_qualification'
+  | 'site_visit'
+  | 'sell_property'
+  | 'human_handover'
+  | 'security_deflection'
+  | 'general';
+
+export type AiContextKey =
+  | 'general'
+  | 'residential'
+  | 'commercial'
+  | 'rental'
+  | 'investment'
+  | 'industrial'
+  | 'agricultural'
+  | 'sell_property'
+  | 'property_detail'
+  | 'contact';
+
+export type AiMascotState =
+  | 'idle'
+  | 'welcome'
+  | 'hover'
+  | 'opening'
+  | 'thinking'
+  | 'property_found'
+  | 'submitted'
+  | 'error';
+
+export interface AiExtractedRequirements {
+  category?: PropertyCategory;
+  subType?: string;
+  transactionType?: TransactionType;
+  locationSlug?: string;
+  locationName?: string;
+  sectorOrLocality?: string;
+  minPriceInr?: number;
+  maxPriceInr?: number;
+  budgetLabel?: string;
+  isMonthlyBudget?: boolean;
+  bedrooms?: number;
+  minAreaSqFt?: number;
+  furnishing?: FurnishingStatus;
+  timeline?: string;
+}
+
+export interface AiPropertyCardData {
+  id: string;
+  referenceId: string;
+  slug: string;
+  title: string;
+  category: PropertyCategory;
+  subType: string;
+  transactionType: TransactionType;
+  location: string;
+  city: string;
+  priceDisplay: string;
+  areaDisplay: string;
+  availability: AvailabilityStatus;
+  coverImage: string;
+  whyRecommended: string;
+  isSampleInventory: boolean;
+}
+
+export interface AiQuickActionItem {
+  id: string;
+  labelEn: string;
+  labelHi: string;
+  labelHinglish: string;
+  prompt: string;
+  workflow?: 'search' | 'site_visit' | 'sell_property' | 'human_handover';
+  contextScopes?: AiContextKey[];
+}
+
+export interface AiKnowledgeEntry {
+  id: string;
+  category: 'FAQ' | 'Services' | 'Location Guide' | 'Legal & Process' | 'Advisory Template';
+  title: string;
+  keywords: string[];
+  contentEn: string;
+  contentHi: string;
+  contentHinglish: string;
+  enabled: boolean;
+  updatedAt?: string;
+}
+
+export interface AiAssistantConfig {
+  enabled: boolean;
+  assistantName: string;
+  assistantTagline: string;
+  showProactiveWelcome: boolean;
+  welcomeDelayMs: number;
+  defaultLanguage: AiLanguage;
+  enabledLanguages: AiLanguage[];
+  animationIntensity: AiAnimationIntensity;
+  welcomeMessages: Record<AiContextKey, { en: string; hi: string; hinglish: string }>;
+  disclosureText: { en: string; hi: string; hinglish: string };
+  handoverLabel: { en: string; hi: string; hinglish: string };
+  handoverPhone: string;
+  handoverWhatsapp: string;
+  handoverEmail: string;
+  qualificationPrompts: string[];
+  quickActions: AiQuickActionItem[];
+  dailyRequestLimit: number;
+  sessionRequestLimit: number;
+  updatedAt?: string;
+}
+
+export interface AiTelemetrySummary {
+  totalConversations: number;
+  totalMessages: number;
+  aiResponses: number;
+  fallbackResponses: number;
+  propertySearches: number;
+  aiLeadsSubmitted: number;
+  siteVisitRequests: number;
+  humanHandovers: number;
+  rateLimitedRequests: number;
+  providerErrors: number;
+  lastDiagnosticAt?: string;
+  lastDiagnosticStatus?: string;
+  updatedAt?: string;
+}
+
+export interface AiChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  timestamp: string;
+  language?: AiLanguage;
+  mode?: AiAssistantMode;
+  providerStatus?: AiProviderStatus;
+  intent?: AiIntentType;
+  properties?: AiPropertyCardData[];
+  suggestedPrompts?: string[];
+  workflowTrigger?: 'lead_qualification' | 'site_visit' | 'sell_property' | 'human_handover';
+}
+
+export interface AiChatApiResponse {
+  ok: boolean;
+  reply: string;
+  language: AiLanguage;
+  mode: AiAssistantMode;
+  modeLabel: string;
+  providerStatus: AiProviderStatus;
+  intent: AiIntentType;
+  extracted: AiExtractedRequirements;
+  recommendedProperties: AiPropertyCardData[];
+  alternativeProperties?: AiPropertyCardData[];
+  suggestedPrompts: string[];
+  workflowTrigger?: 'lead_qualification' | 'site_visit' | 'sell_property' | 'human_handover';
+  handoverSummaryText?: string;
+  sessionCount?: number;
+  sessionLimit?: number;
+  error?: string;
+}
+

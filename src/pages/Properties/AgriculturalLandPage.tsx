@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ShieldAlert } from 'lucide-react';
+import { ArrowUpRight, MessageCircle, Phone, ShieldAlert } from 'lucide-react';
 import { ARCHITECTURAL_MEDIA } from '../../data/media';
 import { useEstate } from '../../context/EstateContext';
 import { usePageSeo } from '../../hooks/usePageSeo';
+import { trackEvent } from '../../lib/analytics';
 import { PRODUCTION_SITE_URL } from '../../services/seoService';
+import { buildWhatsAppUrl } from '../../utils/propertyFilters';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { ArchitecturalImage } from '../../components/common/ArchitecturalImage';
 import { FaqAccordion } from '../../components/common/FaqAccordion';
@@ -31,10 +33,14 @@ const DUE_DILIGENCE_PILLARS = [
 ];
 
 export function AgriculturalLandPage() {
-  const { locations } = useEstate();
+  const { locations, siteContent } = useEstate();
   const activeLocations = useMemo(() => locations.filter((l) => l.enabled), [locations]);
 
   const agriFaqs = useMemo(() => CATEGORY_FAQS['Agricultural Land'] ?? [], []);
+  const whatsappUrl = buildWhatsAppUrl(
+    siteContent.whatsappNumber,
+    'Hello Gulihar Estates, I would like to discuss agricultural land requirements in Delhi NCR.'
+  );
 
   const structuredData = useMemo(() => {
     const faqSchema = buildFaqPageJsonLd(agriFaqs);
@@ -68,7 +74,7 @@ export function AgriculturalLandPage() {
   return (
     <div className="bg-[#F5F2EA]">
       {/* Full-Width Agricultural Land Hero */}
-      <section className="relative flex min-h-[58vh] items-end overflow-hidden bg-[#171917] pb-16 pt-32 text-[#F5F2EA]">
+      <section className="relative flex min-h-[54vh] items-end overflow-hidden bg-[#171917] pb-14 pt-32 text-[#F5F2EA]">
         <div className="absolute inset-0">
           <ArchitecturalImage
             src={ARCHITECTURAL_MEDIA.aerialLand}
@@ -95,8 +101,8 @@ export function AgriculturalLandPage() {
         </div>
       </section>
 
-      {/* Breadcrumbs & Editorial Introduction */}
-      <section className="mx-auto max-w-[1440px] px-6 pt-10 lg:px-12">
+      {/* Breadcrumbs */}
+      <div className="mx-auto max-w-[1440px] px-6 pt-10 lg:px-12">
         <Breadcrumbs
           items={[
             { label: 'Home', href: '/' },
@@ -104,7 +110,88 @@ export function AgriculturalLandPage() {
             { label: 'Agricultural Land' },
           ]}
         />
+      </div>
 
+      {/* Enquiry-First Dedicated Agricultural Consultation & Regulatory Notice */}
+      <section
+        id="agricultural-enquiry"
+        aria-label="Agricultural Land Consultation"
+        className="border-y border-[#171917]/12 bg-[#171917] py-16 text-[#F5F2EA] lg:py-20"
+      >
+        <div className="mx-auto max-w-[1440px] px-6 lg:px-12">
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <p className="text-xs font-medium tracking-[0.16em] text-[#B79A69]">
+                AGRICULTURAL LAND CONSULTATION
+              </p>
+              <h2 className="mt-3 font-serif text-4xl font-normal text-[#F5F2EA]">
+                Discuss Acreage, Ownership &amp; Site Inspection.
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-[#A7A49B]">
+                Whether seeking agricultural acreage or considering the sale of family-held land
+                across Faridabad or wider NCR corridors, connect directly with Sunil Gulihar and
+                Satvik Gulihar for a confidential conversation.
+              </p>
+
+              <div className="mt-6 flex flex-wrap gap-3">
+                <a
+                  href={siteContent.phoneHref}
+                  onClick={() => trackEvent('phone_click', { placement: 'agricultural_hero_form' })}
+                  className="inline-flex min-h-11 items-center gap-2 border border-[#F5F2EA]/25 px-4 py-2 text-xs font-medium text-[#F5F2EA] hover:border-[#B79A69] tabular-nums"
+                >
+                  <Phone className="h-3.5 w-3.5 text-[#B79A69]" aria-hidden="true" />
+                  <span>{siteContent.phoneDisplay}</span>
+                </a>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    trackEvent('whatsapp_click', { placement: 'agricultural_hero_form' })
+                  }
+                  className="inline-flex min-h-11 items-center gap-2 bg-[#B79A69] px-4 py-2 text-xs font-medium text-[#171917] hover:bg-[#c9ae7f]"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>WhatsApp Advisory</span>
+                </a>
+              </div>
+
+              {/* Explicit Regulatory & Non-Guarantee Notice */}
+              <div className="mt-8 border border-[#B79A69]/35 bg-[#1F221F] p-6">
+                <div className="flex items-start gap-3">
+                  <ShieldAlert
+                    className="mt-0.5 h-5 w-5 shrink-0 text-[#B79A69]"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="text-xs font-medium tracking-[0.1em] text-[#B79A69]">
+                      IMPORTANT LAND-USE &amp; LEGAL NOTICE
+                    </p>
+                    <p className="mt-2 text-xs leading-relaxed text-[#A7A49B]">
+                      Gulihar Estates makes no legal, zoning, land-use, CLU (Change of Land Use), or
+                      agricultural conversion guarantees. Buyers and landowners must independently
+                      verify title deeds, jamabandi/khatauni revenue records, local master plans,
+                      and state statutory regulations through qualified legal counsel prior to any
+                      agreement.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="border border-[#F5F2EA]/15 bg-[#1D201D] p-8 lg:col-span-7 lg:p-10">
+              <EnquiryForm
+                mode="agricultural"
+                dark
+                ctaLabel="Request Agricultural Land Consultation"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Editorial Stewardship & Due Diligence Pillars */}
+      <section className="mx-auto max-w-[1440px] px-6 pt-16 lg:px-12">
         <div className="grid grid-cols-1 gap-12 border-b border-[#171917]/12 pb-16 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <p className="text-xs font-medium tracking-[0.16em] text-[#B79A69]">
@@ -176,54 +263,6 @@ export function AgriculturalLandPage() {
           </div>
         </section>
       )}
-
-      {/* Dedicated Agricultural Consultation & Regulatory Disclaimer */}
-      <section className="border-t border-[#171917]/12 bg-[#171917] py-20 text-[#F5F2EA]">
-        <div className="mx-auto max-w-[1440px] px-6 lg:px-12">
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <p className="text-xs font-medium tracking-[0.16em] text-[#B79A69]">
-                AGRICULTURAL LAND CONSULTATION
-              </p>
-              <h2 className="mt-3 font-serif text-4xl font-normal text-[#F5F2EA]">
-                Discuss Acreage, Ownership &amp; Site Inspection.
-              </h2>
-              <p className="mt-4 text-sm leading-relaxed text-[#A7A49B]">
-                Whether seeking agricultural acreage or considering the sale of family-held land
-                across Faridabad or wider NCR corridors, connect directly with Sunil Gulihar and
-                Satvik Gulihar for a confidential conversation.
-              </p>
-
-              {/* Explicit Regulatory & Non-Guarantee Notice */}
-              <div className="mt-8 border border-[#B79A69]/35 bg-[#1F221F] p-6">
-                <div className="flex items-start gap-3">
-                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#B79A69]" aria-hidden="true" />
-                  <div>
-                    <p className="text-xs font-medium tracking-[0.1em] text-[#B79A69]">
-                      IMPORTANT LAND-USE &amp; LEGAL NOTICE
-                    </p>
-                    <p className="mt-2 text-xs leading-relaxed text-[#A7A49B]">
-                      Gulihar Estates makes no legal, zoning, land-use, CLU (Change of Land Use), or
-                      agricultural conversion guarantees. Buyers and landowners must independently
-                      verify title deeds, jamabandi/khatauni revenue records, local master plans,
-                      and state statutory regulations through qualified legal counsel prior to any
-                      agreement.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="border border-[#F5F2EA]/15 bg-[#1D201D] p-8 lg:col-span-7 lg:p-10">
-              <EnquiryForm
-                mode="agricultural"
-                dark
-                ctaLabel="Request Agricultural Land Consultation"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

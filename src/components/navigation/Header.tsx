@@ -7,6 +7,39 @@ import { trackEvent } from '../../lib/analytics';
 import { buildWhatsAppUrl } from '../../utils/propertyFilters';
 import { BrandLogo } from '../common/BrandLogo';
 
+const PROPERTY_MENU_PILLARS = [
+  {
+    label: 'Residential',
+    desc: 'Independent builder floors, flats & freehold plots',
+    href: '/properties/residential',
+  },
+  {
+    label: 'Commercial',
+    desc: 'SCO plazas, retail shops & studio apartments',
+    href: '/properties/commercial',
+  },
+  {
+    label: 'Rental',
+    desc: 'Residential, commercial & industrial leasing',
+    href: '/properties/rental',
+  },
+  {
+    label: 'Investment',
+    desc: 'Disciplined capital advisory & opportunity evaluation',
+    href: '/properties/investment',
+  },
+  {
+    label: 'Industrial',
+    desc: 'Industrial units, plots & logistics warehouses',
+    href: '/properties/industrial',
+  },
+  {
+    label: 'Agricultural Land',
+    desc: 'Peripheral NCR acreage & landholdings',
+    href: '/properties/agricultural-land',
+  },
+] as const;
+
 export function Header() {
   const { pathname } = useLocation();
   const { siteContent, locations, categories } = useEstate();
@@ -14,7 +47,9 @@ export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobilePropsOpen, setMobilePropsOpen] = useState(true);
   const megaRef = useRef<HTMLDivElement>(null);
+  const closeHoverTimeoutRef = useRef<number | null>(null);
 
   const activeLocations = locations.filter((l) => l.enabled);
   const navVis = {
@@ -67,6 +102,23 @@ export function Header() {
     };
   }, [mobileOpen]);
 
+  const openMegaMenu = () => {
+    if (closeHoverTimeoutRef.current) {
+      window.clearTimeout(closeHoverTimeoutRef.current);
+      closeHoverTimeoutRef.current = null;
+    }
+    setMegaOpen(true);
+  };
+
+  const scheduleCloseMegaMenu = () => {
+    if (closeHoverTimeoutRef.current) {
+      window.clearTimeout(closeHoverTimeoutRef.current);
+    }
+    closeHoverTimeoutRef.current = window.setTimeout(() => {
+      setMegaOpen(false);
+    }, 150);
+  };
+
   const transparent = isHome && !scrolled && !mobileOpen && !megaOpen;
 
   const whatsappHref = buildWhatsAppUrl(
@@ -78,13 +130,14 @@ export function Header() {
     <>
       <header
         ref={megaRef}
+        onMouseLeave={scheduleCloseMegaMenu}
         className={`fixed inset-x-0 top-0 z-[60] transition-colors duration-300 ${
           transparent
             ? 'bg-gradient-to-b from-[#171917]/65 to-transparent text-[#F5F2EA]'
             : 'border-b border-[#171917]/10 bg-[#F5F2EA]/97 text-[#171917] backdrop-blur-md'
         }`}
       >
-        <div className="mx-auto flex h-18 max-w-[1440px] items-center justify-between gap-6 px-6 lg:px-12">
+        <div className="mx-auto flex h-18 max-w-[1440px] items-center justify-between gap-4 px-5 lg:px-12">
           {/* Zone 1: Official Brand Logo */}
           <Link
             to="/"
@@ -102,32 +155,44 @@ export function Header() {
           {/* Zone 2: Clean Single-Line Navigation */}
           <nav
             aria-label="Primary"
-            className="hidden items-center gap-7 text-sm font-medium lg:flex"
+            className="hidden items-center gap-6 text-sm font-medium xl:gap-7 lg:flex"
           >
-            <button
-              type="button"
-              aria-expanded={megaOpen}
-              aria-controls="properties-mega-menu"
-              onClick={() => setMegaOpen((v) => !v)}
-              className="editorial-link flex shrink-0 items-center gap-1 whitespace-nowrap py-1"
+            <Link
+              to="/"
+              className="editorial-link shrink-0 whitespace-nowrap py-1"
             >
-              <span>Properties</span>
-              <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                  megaOpen ? 'rotate-180' : ''
-                }`}
-                aria-hidden="true"
-              />
-            </button>
+              Home
+            </Link>
 
-            {navVis.agriculturalLand && (
+            {navVis.about && (
               <Link
-                to="/properties/agricultural-land"
+                to="/about"
                 className="editorial-link shrink-0 whitespace-nowrap py-1"
               >
-                Agricultural Land
+                About Us
               </Link>
             )}
+
+            <div
+              className="relative"
+              onMouseEnter={openMegaMenu}
+            >
+              <button
+                type="button"
+                aria-expanded={megaOpen}
+                aria-controls="properties-mega-menu"
+                onClick={() => setMegaOpen((v) => !v)}
+                className="editorial-link flex shrink-0 items-center gap-1 whitespace-nowrap py-1"
+              >
+                <span>All Properties</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                    megaOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
 
             {navVis.sellProperty && (
               <Link
@@ -135,15 +200,6 @@ export function Header() {
                 className="editorial-link shrink-0 whitespace-nowrap py-1"
               >
                 Sell Your Property
-              </Link>
-            )}
-
-            {navVis.about && (
-              <Link
-                to="/about"
-                className="editorial-link shrink-0 whitespace-nowrap py-1"
-              >
-                About
               </Link>
             )}
 
@@ -166,10 +222,10 @@ export function Header() {
             )}
           </nav>
 
-          {/* Zone 3: Single Primary Action + Mobile Menu Trigger */}
+          {/* Zone 3: Primary Action + Mobile Menu Trigger */}
           <div className="flex shrink-0 items-center gap-3">
             <Link
-              to="/contact"
+              to="/contact#enquiry-form"
               className={`hidden shrink-0 whitespace-nowrap border px-5 py-2.5 text-xs font-medium tracking-[0.08em] transition-colors lg:inline-flex ${
                 transparent
                   ? 'border-[#F5F2EA]/70 text-[#F5F2EA] hover:border-[#B79A69] hover:bg-[#B79A69] hover:text-[#171917]'
@@ -191,83 +247,96 @@ export function Header() {
           </div>
         </div>
 
-        {/* Architectural Properties Mega Menu: Independent Location & Category Systems */}
+        {/* All Properties Architectural Dropdown Menu */}
         {megaOpen && (
           <div
             id="properties-mega-menu"
             role="region"
-            aria-label="Properties Navigation"
+            aria-label="All Properties Menu"
+            onMouseEnter={openMegaMenu}
+            onMouseLeave={scheduleCloseMegaMenu}
             className="hidden border-t border-[#171917]/10 bg-[#F5F2EA] text-[#171917] shadow-xl lg:block"
           >
             <div className="mx-auto grid max-w-[1440px] grid-cols-12 gap-10 px-12 py-10">
-              {/* Column A: By Location */}
-              <div className="col-span-3 border-r border-[#171917]/10 pr-8">
+              {/* Column A: Core Real Estate Verticals */}
+              <div className="col-span-7 border-r border-[#171917]/10 pr-8">
                 <p className="text-[11px] font-medium tracking-[0.16em] text-[#B79A69]">
-                  BY LOCATION
+                  ALL PROPERTY CATEGORIES
                 </p>
-                <ul className="mt-4 space-y-2.5 text-sm">
-                  {activeLocations.map((loc) => (
-                    <li key={loc.id}>
-                      <Link
-                        to={`/properties/${loc.slug}`}
-                        className="group flex items-center justify-between py-1 text-[#171917]/85 transition-colors hover:text-[#171917]"
-                      >
-                        <span className="font-serif text-xl">{loc.name}</span>
+                <div className="mt-4 grid grid-cols-2 gap-4">
+                  {PROPERTY_MENU_PILLARS.map((item) => (
+                    <Link
+                      key={item.href}
+                      to={item.href}
+                      className="group border border-[#171917]/10 bg-white p-4 transition-colors hover:border-[#B79A69]"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-serif text-xl text-[#171917] group-hover:text-[#B79A69]">
+                          {item.label}
+                        </span>
                         <ArrowUpRight
-                          className="h-3.5 w-3.5 text-[#B79A69] opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100"
+                          className="h-3.5 w-3.5 text-[#B79A69] opacity-70 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100"
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <p className="mt-1 text-xs text-[#5A5952]">{item.desc}</p>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              {/* Column B: Locations & Subcategories */}
+              <div className="col-span-5 flex flex-col justify-between">
+                <div>
+                  <p className="text-[11px] font-medium tracking-[0.16em] text-[#B79A69]">
+                    EXPLORE BY LOCATION
+                  </p>
+                  <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2.5 text-sm">
+                    {activeLocations.map((loc) => (
+                      <Link
+                        key={loc.id}
+                        to={`/properties/${loc.slug}`}
+                        className="group flex items-center justify-between border-b border-[#171917]/10 py-2 text-[#171917]/85 transition-colors hover:text-[#171917]"
+                      >
+                        <span className="font-serif text-lg">{loc.name}</span>
+                        <ArrowUpRight
+                          className="h-3.5 w-3.5 text-[#B79A69] opacity-60 group-hover:opacity-100"
                           aria-hidden="true"
                         />
                       </Link>
-                    </li>
-                  ))}
-                </ul>
+                    ))}
+                  </div>
 
-                <div className="mt-6 border-t border-[#171917]/10 pt-5">
+                  <p className="mt-6 text-[11px] font-medium tracking-[0.16em] text-[#B79A69]">
+                    DIRECT SUBCATEGORIES
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#5A5952]">
+                    {categories.flatMap((cat) =>
+                      cat.subcategories.slice(0, 3).map((sub) => (
+                        <Link
+                          key={sub.id}
+                          to={
+                            cat.category === 'Agricultural Land'
+                              ? '/properties/agricultural-land'
+                              : `${getCategoryRoutePath(cat.category)}/${sub.slug}`
+                          }
+                          className="underline-offset-4 hover:text-[#171917] hover:underline"
+                        >
+                          {sub.name}
+                        </Link>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-6 border-t border-[#171917]/10 pt-4">
                   <Link
                     to="/properties"
                     className="editorial-link inline-flex items-center gap-1.5 text-xs font-medium tracking-[0.08em] text-[#171917]"
                   >
-                    <span>Explore All Properties</span>
+                    <span>Browse Complete Property Directory</span>
                     <ArrowUpRight className="h-3.5 w-3.5 text-[#B79A69]" aria-hidden="true" />
                   </Link>
-                </div>
-              </div>
-
-              {/* Column B: By Property Category & Subcategories */}
-              <div className="col-span-9">
-                <p className="text-[11px] font-medium tracking-[0.16em] text-[#B79A69]">
-                  BY PROPERTY CATEGORY
-                </p>
-                <div className="mt-4 grid grid-cols-3 gap-x-8 gap-y-7">
-                  {categories.map((cat) => {
-                    const baseRoute = getCategoryRoutePath(cat.category);
-                    return (
-                      <div key={cat.id}>
-                        <Link
-                          to={baseRoute}
-                          className="font-serif text-xl font-medium text-[#171917] transition-colors hover:text-[#B79A69]"
-                        >
-                          {cat.name}
-                        </Link>
-                        <ul className="mt-2.5 space-y-1.5 text-xs text-[#5A5952]">
-                          {cat.subcategories.map((sub) => (
-                            <li key={sub.id}>
-                              <Link
-                                to={
-                                  cat.category === 'Agricultural Land'
-                                    ? '/properties/agricultural-land'
-                                    : `${baseRoute}/${sub.slug}`
-                                }
-                                className="inline-block py-0.5 transition-colors hover:text-[#171917]"
-                              >
-                                {sub.name}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    );
-                  })}
                 </div>
               </div>
             </div>
@@ -275,7 +344,7 @@ export function Header() {
         )}
       </header>
 
-      {/* Full-Screen Mobile Navigation Overlay (sits cleanly above floating action bar) */}
+      {/* Full-Screen Mobile Navigation Overlay */}
       {mobileOpen && (
         <div
           role="dialog"
@@ -284,40 +353,93 @@ export function Header() {
           data-testid="mobile-nav-overlay"
           className="fixed inset-0 z-[55] flex flex-col justify-between overflow-y-auto bg-[#171917] px-6 pb-10 pt-24 text-[#F5F2EA] lg:hidden"
         >
-          <div className="space-y-8">
-            <nav aria-label="Mobile Primary" className="flex flex-col space-y-3.5">
-              {[
-                { label: 'Home', href: '/', visible: true },
-                { label: 'All Properties', href: '/properties', visible: true },
-                {
-                  label: 'Agricultural Land',
-                  href: '/properties/agricultural-land',
-                  visible: navVis.agriculturalLand,
-                },
-                {
-                  label: 'Sell Your Property',
-                  href: '/sell-your-property',
-                  visible: navVis.sellProperty,
-                },
-                { label: 'About Us', href: '/about', visible: navVis.about },
-                { label: 'Services', href: '/services', visible: true },
-                { label: 'Property Investment', href: '/investment', visible: true },
-                { label: 'Insights', href: '/insights', visible: navVis.insights },
-                { label: 'Contact', href: '/contact', visible: navVis.contact },
-              ]
-                .filter((link) => link.visible)
-                .map((link) => (
-                  <Link
-                    key={link.href}
-                    to={link.href}
-                    className="font-serif text-3xl font-normal tracking-tight text-[#F5F2EA] transition-colors hover:text-[#B79A69]"
-                  >
-                    {link.label}
-                  </Link>
-                ))}
+          <div className="space-y-6">
+            <nav aria-label="Mobile Primary" className="flex flex-col space-y-3">
+              <Link
+                to="/"
+                className="font-serif text-3xl font-normal tracking-tight text-[#F5F2EA] hover:text-[#B79A69]"
+              >
+                Home
+              </Link>
+              {navVis.about && (
+                <Link
+                  to="/about"
+                  className="font-serif text-3xl font-normal tracking-tight text-[#F5F2EA] hover:text-[#B79A69]"
+                >
+                  About Us
+                </Link>
+              )}
+
+              {/* Mobile Accordion: All Properties */}
+              <div className="border-y border-[#F5F2EA]/12 py-3">
+                <button
+                  type="button"
+                  aria-expanded={mobilePropsOpen}
+                  onClick={() => setMobilePropsOpen((v) => !v)}
+                  className="flex w-full items-center justify-between font-serif text-3xl font-normal tracking-tight text-[#F5F2EA]"
+                >
+                  <span>All Properties</span>
+                  <ChevronDown
+                    className={`h-5 w-5 text-[#B79A69] transition-transform ${
+                      mobilePropsOpen ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {mobilePropsOpen && (
+                  <div className="mt-3 grid grid-cols-2 gap-2.5 pl-1 text-sm">
+                    {PROPERTY_MENU_PILLARS.map((item) => (
+                      <Link
+                        key={item.href}
+                        to={item.href}
+                        className="border border-[#F5F2EA]/12 bg-[#1D201D] px-3 py-2 text-[#F5F2EA]/90 hover:border-[#B79A69] hover:text-[#B79A69]"
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                    <Link
+                      to="/properties"
+                      className="col-span-2 py-1 text-xs font-medium text-[#B79A69] underline underline-offset-4"
+                    >
+                      View All Properties Directory
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              {navVis.sellProperty && (
+                <Link
+                  to="/sell-your-property"
+                  className="font-serif text-3xl font-normal tracking-tight text-[#F5F2EA] hover:text-[#B79A69]"
+                >
+                  Sell Your Property
+                </Link>
+              )}
+              <Link
+                to="/services"
+                className="font-serif text-3xl font-normal tracking-tight text-[#F5F2EA] hover:text-[#B79A69]"
+              >
+                Services
+              </Link>
+              {navVis.insights && (
+                <Link
+                  to="/insights"
+                  className="font-serif text-3xl font-normal tracking-tight text-[#F5F2EA] hover:text-[#B79A69]"
+                >
+                  Insights
+                </Link>
+              )}
+              {navVis.contact && (
+                <Link
+                  to="/contact#enquiry-form"
+                  className="font-serif text-3xl font-normal tracking-tight text-[#F5F2EA] hover:text-[#B79A69]"
+                >
+                  Contact
+                </Link>
+              )}
             </nav>
 
-            <div className="border-t border-[#F5F2EA]/15 pt-6">
+            <div className="border-t border-[#F5F2EA]/15 pt-5">
               <p className="mb-3 text-xs tracking-wider text-[#B79A69]">Explore By Location</p>
               <div className="grid grid-cols-2 gap-2.5 text-sm">
                 {activeLocations.map((loc) => (
@@ -331,27 +453,12 @@ export function Header() {
                 ))}
               </div>
             </div>
-
-            <div className="border-t border-[#F5F2EA]/15 pt-6">
-              <p className="mb-3 text-xs tracking-wider text-[#B79A69]">Property Categories</p>
-              <div className="grid grid-cols-2 gap-2.5 text-sm">
-                {categories.map((cat) => (
-                  <Link
-                    key={cat.id}
-                    to={getCategoryRoutePath(cat.category)}
-                    className="py-1 text-[#F5F2EA]/85 hover:text-[#B79A69]"
-                  >
-                    {cat.name}
-                  </Link>
-                ))}
-              </div>
-            </div>
           </div>
 
-          <div className="mt-10 space-y-3 border-t border-[#F5F2EA]/15 pt-6">
+          <div className="mt-8 space-y-3 border-t border-[#F5F2EA]/15 pt-6">
             <a
               href={siteContent.phoneHref}
-              onClick={() => trackEvent('phone_clicked', { placement: 'mobile_header' })}
+              onClick={() => trackEvent('phone_click', { placement: 'mobile_header' })}
               className="flex min-h-12 w-full items-center justify-center gap-2 border border-[#F5F2EA]/30 px-4 py-3 text-sm font-medium text-[#F5F2EA]"
             >
               <Phone className="h-4 w-4 text-[#B79A69]" aria-hidden="true" />
@@ -361,7 +468,7 @@ export function Header() {
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => trackEvent('whatsapp_clicked', { placement: 'mobile_header' })}
+              onClick={() => trackEvent('whatsapp_click', { placement: 'mobile_header' })}
               className="flex min-h-12 w-full items-center justify-center bg-[#B79A69] px-4 py-3 text-sm font-medium text-[#171917]"
             >
               Message on WhatsApp

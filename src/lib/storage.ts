@@ -328,9 +328,10 @@ export async function fetchPrivateStorageBlob(storagePath: string): Promise<Blob
     });
     const contentType = res.headers.get('content-type') || '';
     if (res.ok && contentType.includes('application/json')) {
-      const data = (await res.json()) as { ok?: boolean; signedUrl?: string };
-      if (data.ok && data.signedUrl) {
-        const fileRes = await fetch(data.signedUrl);
+      const data = (await res.json()) as { ok?: boolean; signedUrl?: string; url?: string };
+      const resolvedUrl = data.signedUrl || data.url;
+      if (data.ok && resolvedUrl) {
+        const fileRes = await fetch(resolvedUrl);
         if (fileRes.ok) {
           return fileRes.blob();
         }

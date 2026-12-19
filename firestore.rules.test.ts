@@ -90,6 +90,18 @@ describe('Firestore Security Rules: Production Hardening Invariants', () => {
     assert.match(adminsBlock, /request\.auth\.uid == uid/);
     assert.match(adminsBlock, /allow delete:\s*if isSuperAdmin\(\) && request\.auth\.uid != uid;/);
   });
+
+  it('supports Follow-up Required, Closed stages and priority enum while protecting emailLogs as server-write-only', () => {
+    assert.match(firestoreRules, /'Follow-up Required'/);
+    assert.match(firestoreRules, /'Closed'/);
+    assert.match(firestoreRules, /'Urgent'/);
+    const emailLogsBlock = firestoreRules.slice(
+      firestoreRules.indexOf('match /emailLogs/{logId}'),
+      firestoreRules.indexOf('match /settings/{docId}')
+    );
+    assert.match(emailLogsBlock, /allow read:\s*if isSalesManagerOrAbove\(\);/);
+    assert.match(emailLogsBlock, /allow write:\s*if false;/);
+  });
 });
 
 describe('Cloud Storage Security Rules: Private Document Isolation & Upload Protection', () => {
@@ -134,8 +146,11 @@ describe('Deployment, Hosting Headers, Public Asset Hygiene & Sitemap Invariants
     }
   });
 
-  it('ships official logo OG image and architectural hero image in public/', () => {
-    assert.equal(fs.existsSync(path.resolve(rootDir, 'public/assets/aistudio/gulihar_bb1aa85c.png')), true);
+  it('ships official logo OG image, transparent lockup derivatives, and architectural hero image in public/', () => {
+    assert.equal(fs.existsSync(path.resolve(rootDir, 'public/assets/aistudio/gulihar_bb1aa85c.png')), false);
+    assert.equal(fs.existsSync(path.resolve(rootDir, 'public/images/brand/og-brand-card.png')), true);
+    assert.equal(fs.existsSync(path.resolve(rootDir, 'public/images/brand/gulihar-logo-lockup.png')), true);
+    assert.equal(fs.existsSync(path.resolve(rootDir, 'public/images/brand/gulihar-logo-lockup.webp')), true);
     assert.equal(fs.existsSync(path.resolve(rootDir, 'public/images/hero-architectural.jpg')), true);
   });
 

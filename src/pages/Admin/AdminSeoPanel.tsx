@@ -47,7 +47,7 @@ export function AdminSeoPanel() {
           Page Metadata & OpenGraph Settings
         </h2>
         <p className="mt-1 text-sm text-[#4A4E48]">
-          Configure page-specific titles, meta descriptions, canonical URLs (<code className="font-mono text-xs">https://guliharestates.in</code>), OpenGraph tags, and indexing rules.
+          Configure page-specific titles, meta descriptions, canonical URLs (<code className="font-mono text-xs">https://www.guliharestates.in</code>), OpenGraph tags, and indexing rules.
         </p>
       </div>
 

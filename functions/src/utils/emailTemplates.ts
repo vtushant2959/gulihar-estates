@@ -1,5 +1,5 @@
-const SITE_URL = 'https://guliharestates.in';
-const OFFICIAL_LOGO_URL = `${SITE_URL}/images/brand/gulihar-logo-lockup.png`;
+const SITE_URL = 'https://www.guliharestates.in';
+const OFFICIAL_LOGO_URL = `${SITE_URL}/images/brand/gulihar-logo-lockup.png?v=2`;
 
 function escapeHtml(input: string): string {
   return String(input || '')
@@ -49,9 +49,9 @@ function renderBrandedEmailShell({
                   <img
                     src="${OFFICIAL_LOGO_URL}"
                     alt="Gulihar Estates"
-                    width="182"
+                    width="186"
                     height="94"
-                    style="display:block;border:0;outline:none;text-decoration:none;height:auto;max-width:182px;"
+                    style="display:block;border:0;outline:none;text-decoration:none;height:auto;max-width:186px;"
                   />
                 </a>
               </td>
@@ -76,7 +76,7 @@ function renderBrandedEmailShell({
                 <p style="margin:0 0 6px 0;color:#B79A69;font-style:italic;">Spaces That Define Living.</p>
                 <p style="margin:0 0 10px 0;">Faridabad, Noida, Delhi, and Delhi NCR | Direct Advisory: +91 9220123800</p>
                 <p style="margin:0;font-size:11px;color:#8E8C84;">
-                  <a href="${SITE_URL}" style="color:#C9C2B3;text-decoration:underline;">guliharestates.in</a>
+                  <a href="${SITE_URL}" style="color:#C9C2B3;text-decoration:underline;">www.guliharestates.in</a>
                 </p>
               </td>
             </tr>

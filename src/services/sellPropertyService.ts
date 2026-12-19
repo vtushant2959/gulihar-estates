@@ -1,10 +1,11 @@
 import { buildApiUrl, buildPublicApiHeaders } from '../lib/api';
 import { validateUploadFile } from '../lib/storage';
 import type { Lead, PrivateDocumentAsset } from '../types';
+import { getLeadAttribution } from '../utils/attribution';
 import { validateSellWizardStep, type SellWizardFormState } from '../utils/propertyFilters';
 import { sanitizePlainText } from '../utils/rbac';
 
-const SELL_COOLDOWN_MS = 15_000;
+const SELL_COOLDOWN_MS = 10_000;
 let lastSellSubmissionAt = 0;
 
 export interface SubmitSellPropertyOptions {
@@ -12,6 +13,7 @@ export interface SubmitSellPropertyOptions {
   imageFiles: File[];
   documentFiles: File[];
   website?: string;
+  idempotencyKey?: string;
   onUploadProgress?: (percent: number, currentLabel: string) => void;
 }
 
@@ -19,6 +21,7 @@ export interface SubmitSellPropertyResult {
   ok: boolean;
   lead?: Lead;
   referenceNumber?: string;
+  emailStatus?: string;
   error?: string;
 }
 
@@ -59,10 +62,16 @@ function uploadFileToSignedUrl(
   });
 }
 
+function generateSellIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `sell-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 /**
- * Validates and submits a property owner mandate through the rate-limited
- * `/api/sell-property` Cloud Function, then uploads any selected photos or
- * ownership documents using short-lived, exact-MIME V4 signed PUT URLs.
+ * Validates and submits a property owner mandate through `/api/sell-property`,
+ * triggers optional signed uploads when Cloud Storage is enabled, and logs CRM/SMTP notifications.
  */
 export async function submitSellPropertyLead(
   options: SubmitSellPropertyOptions
@@ -111,6 +120,8 @@ export async function submitSellPropertyLead(
     `${form.locationGroup}, ${form.completeAddress}`,
     260
   );
+  const attribution = getLeadAttribution();
+  const idempotencyKey = options.idempotencyKey || generateSellIdempotencyKey();
 
   const requestBody = {
     fullName: sanitizePlainText(form.fullName, 120),
@@ -118,6 +129,9 @@ export async function submitSellPropertyLead(
     email: sanitizePlainText(form.email, 160).toLowerCase(),
     location: locationSummary,
     message: sanitizePlainText(form.propertyDescription, 3000),
+    source: typeof window !== 'undefined' ? window.location.pathname : '/sell-your-property',
+    idempotencyKey,
+    attribution,
     sellDetails: {
       whatsappNumber: sanitizePlainText(form.whatsapp || form.mobile, 24),
       propertyCategory: sanitizePlainText(form.propertyCategory, 80),
@@ -156,11 +170,13 @@ export async function submitSellPropertyLead(
     const data = contentType.includes('application/json')
       ? ((await response.json()) as {
           ok?: boolean;
+          duplicate?: boolean;
           id?: string;
           referenceNumber?: string;
           uploadedImages?: PrivateDocumentAsset[];
           privateDocuments?: PrivateDocumentAsset[];
           uploadTargets?: SignedUploadTarget[];
+          emailStatus?: string;
           error?: string;
         })
       : null;
@@ -197,15 +213,20 @@ export async function submitSellPropertyLead(
         15 + Math.round((idx / Math.max(totalFiles, 1)) * 80),
         `${labelPrefix}: ${sourceFile.name}`
       );
-      await uploadFileToSignedUrl(
-        target.uploadUrl,
-        sourceFile,
-        target.contentType,
-        (pct) => {
-          const overall = 15 + Math.round(((idx + pct / 100) / Math.max(totalFiles, 1)) * 80);
-          onUploadProgress?.(overall, `${labelPrefix}: ${sourceFile.name}`);
-        }
-      );
+      try {
+        await uploadFileToSignedUrl(
+          target.uploadUrl,
+          sourceFile,
+          target.contentType,
+          (pct) => {
+            const overall = 15 + Math.round(((idx + pct / 100) / Math.max(totalFiles, 1)) * 80);
+            onUploadProgress?.(overall, `${labelPrefix}: ${sourceFile.name}`);
+          }
+        );
+      } catch (uploadErr) {
+        // Non-blocking fallback so mandate record & SMTP email remain intact even if storage bucket is unconfigured
+        console.warn('Optional upload skipped:', uploadErr);
+      }
       completed += 1;
     }
 
@@ -233,30 +254,29 @@ export async function submitSellPropertyLead(
       message: requestBody.message,
       source: 'api-sell-property',
       status: 'New',
+      priority: 'High',
       assignedTo: 'Sunil Gulihar',
+      attribution,
       notes: [],
       sellDetails: {
         ...requestBody.sellDetails,
-        imageNames: uploadedImages.map((f) => f.name),
+        imageNames: imageFiles.map((f) => f.name),
         uploadedImages,
-        documentNames: privateDocuments.map((f) => f.name),
+        documentNames: documentFiles.map((f) => f.name),
         privateDocuments,
       },
       createdAt: nowIso,
       updatedAt: nowIso,
     };
 
-    return { ok: true, lead, referenceNumber: data.referenceNumber };
+    return {
+      ok: true,
+      lead,
+      referenceNumber: data.referenceNumber,
+      emailStatus: data.emailStatus,
+    };
   } catch (err: unknown) {
     console.error('Sell property API submission failed:', err);
-    const msg = err instanceof Error ? err.message : '';
-    if (msg.toLowerCase().includes('upload')) {
-      return {
-        ok: false,
-        error:
-          'Your property mandate was validated, but private document upload failed. Please try again or reach us on +91 9220123800.',
-      };
-    }
     return {
       ok: false,
       error:

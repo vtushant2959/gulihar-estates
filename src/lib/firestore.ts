@@ -9,6 +9,7 @@ export const COLLECTIONS = {
   enquiries: 'enquiries',
   sellPropertyLeads: 'sellPropertyLeads',
   leadActivities: 'leadActivities',
+  emailLogs: 'emailLogs',
   blogs: 'blogs',
   siteContent: 'siteContent',
   seoPages: 'seoPages',

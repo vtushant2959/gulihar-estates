@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,6 +12,10 @@ import {
 import { useEstate } from '../../context/EstateContext';
 import { trackEvent } from '../../lib/analytics';
 import { validateUploadFile } from '../../lib/storage';
+import {
+  saveConfirmationSession,
+  type ThankYouConfirmationPayload,
+} from '../../utils/attribution';
 import {
   buildWhatsAppUrl,
   validateSellWizardStep,
@@ -48,7 +53,15 @@ interface SelectedImageFile {
   previewUrl: string;
 }
 
+function createSellIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `sell-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export function SellPropertyWizard() {
+  const navigate = useNavigate();
   const { locations, categories, submitSellLead, siteContent } = useEstate();
   const activeLocations = useMemo(() => locations.filter((l) => l.enabled), [locations]);
 
@@ -107,6 +120,7 @@ export function SellPropertyWizard() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [websiteHoneypot, setWebsiteHoneypot] = useState('');
+  const [idempotencyKey, setIdempotencyKey] = useState<string>(() => createSellIdempotencyKey());
   const startedTrackedRef = useRef(false);
 
   // Clean up object URLs on unmount
@@ -239,6 +253,7 @@ export function SellPropertyWizard() {
       imageFiles: images.map((i) => i.file),
       documentFiles: documents,
       website: websiteHoneypot,
+      idempotencyKey,
       onUploadProgress: (percent, label) => setUploadProgress({ percent, label }),
     });
 
@@ -253,13 +268,28 @@ export function SellPropertyWizard() {
       return;
     }
 
-    trackEvent('sell_property_submitted', {
+    const refNumber = result.referenceNumber || result.lead.id;
+    trackEvent('form_submit', {
+      enquiry_type: 'SELL PROPERTY LEAD',
+      reference_id: refNumber,
+    });
+    trackEvent('sell_property_submit', {
       property_category: form.propertyCategory,
       location_group: form.locationGroup,
       attachment_count: images.length + documents.length,
     });
 
-    setSubmittedRef(result.referenceNumber || result.lead.id);
+    const confirmationPayload: ThankYouConfirmationPayload = {
+      referenceNumber: refNumber,
+      enquiryType: 'SELL PROPERTY LEAD',
+      location: `${form.locationGroup}, ${form.completeAddress}`,
+      budget: form.expectedPrice,
+      leadCollection: 'sellPropertyLeads',
+      submittedAt: new Date().toISOString(),
+      emailStatus: result.emailStatus,
+    };
+    saveConfirmationSession(confirmationPayload);
+    navigate('/thank-you', { state: confirmationPayload });
   };
 
   const resetWizard = () => {
@@ -289,6 +319,7 @@ export function SellPropertyWizard() {
     setErrors({});
     setSubmitError(null);
     setSubmittedRef(null);
+    setIdempotencyKey(createSellIdempotencyKey());
     startedTrackedRef.current = false;
   };
 
@@ -425,7 +456,7 @@ export function SellPropertyWizard() {
                   className={inputClass(Boolean(errors.fullName))}
                 />
                 {errors.fullName && (
-                  <p role="alert" className="mt-1.5 text-xs text-red-600">
+                  <p role="alert" className="mt-1.5 text-xs text-red-700">
                     {errors.fullName}
                   </p>
                 )}
@@ -445,7 +476,7 @@ export function SellPropertyWizard() {
                   className={inputClass(Boolean(errors.email))}
                 />
                 {errors.email && (
-                  <p role="alert" className="mt-1.5 text-xs text-red-600">
+                  <p role="alert" className="mt-1.5 text-xs text-red-700">
                     {errors.email}
                   </p>
                 )}
@@ -465,7 +496,7 @@ export function SellPropertyWizard() {
                   className={inputClass(Boolean(errors.mobile))}
                 />
                 {errors.mobile && (
-                  <p role="alert" className="mt-1.5 text-xs text-red-600">
+                  <p role="alert" className="mt-1.5 text-xs text-red-700">
                     {errors.mobile}
                   </p>
                 )}
@@ -484,7 +515,7 @@ export function SellPropertyWizard() {
                   className={inputClass(Boolean(errors.whatsapp))}
                 />
                 {errors.whatsapp && (
-                  <p role="alert" className="mt-1.5 text-xs text-red-600">
+                  <p role="alert" className="mt-1.5 text-xs text-red-700">
                     {errors.whatsapp}
                   </p>
                 )}
@@ -571,7 +602,7 @@ export function SellPropertyWizard() {
                   className={inputClass(Boolean(errors.completeAddress))}
                 />
                 {errors.completeAddress && (
-                  <p role="alert" className="mt-1.5 text-xs text-red-600">
+                  <p role="alert" className="mt-1.5 text-xs text-red-700">
                     {errors.completeAddress}
                   </p>
                 )}
@@ -591,7 +622,7 @@ export function SellPropertyWizard() {
                   className={`${inputClass(Boolean(errors.areaValue))} tabular-nums`}
                 />
                 {errors.areaValue && (
-                  <p role="alert" className="mt-1.5 text-xs text-red-600">
+                  <p role="alert" className="mt-1.5 text-xs text-red-700">
                     {errors.areaValue}
                   </p>
                 )}
@@ -642,7 +673,7 @@ export function SellPropertyWizard() {
                   className={inputClass(Boolean(errors.expectedPrice))}
                 />
                 {errors.expectedPrice && (
-                  <p role="alert" className="mt-1.5 text-xs text-red-600">
+                  <p role="alert" className="mt-1.5 text-xs text-red-700">
                     {errors.expectedPrice}
                   </p>
                 )}
@@ -697,7 +728,7 @@ export function SellPropertyWizard() {
                   className={inputClass(Boolean(errors.propertyDescription))}
                 />
                 {errors.propertyDescription && (
-                  <p role="alert" className="mt-1.5 text-xs text-red-600">
+                  <p role="alert" className="mt-1.5 text-xs text-red-700">
                     {errors.propertyDescription}
                   </p>
                 )}
@@ -901,7 +932,7 @@ export function SellPropertyWizard() {
               </span>
             </label>
             {errors.consentAccepted && (
-              <p role="alert" className="text-xs font-medium text-red-600">
+              <p role="alert" className="text-xs font-medium text-red-700">
                 {errors.consentAccepted}
               </p>
             )}
@@ -924,7 +955,7 @@ export function SellPropertyWizard() {
         )}
 
         {submitError && (
-          <p role="alert" className="text-xs font-medium text-red-600">
+          <p role="alert" className="text-xs font-medium text-red-700">
             {submitError}
           </p>
         )}

@@ -50,10 +50,14 @@ export async function fetchPublicSettings(): Promise<SiteSettings | null> {
     if (!snap.exists()) return null;
     const data = snap.data();
     return {
-      siteUrl: String(data.siteUrl || 'https://guliharestates.in'),
+      siteUrl: String(data.siteUrl || 'https://www.guliharestates.in'),
+      ga4MeasurementId: data.ga4MeasurementId ? String(data.ga4MeasurementId) : undefined,
       gtmContainerId: data.gtmContainerId ? String(data.gtmContainerId) : undefined,
       gscVerificationToken: data.gscVerificationToken
         ? String(data.gscVerificationToken)
+        : undefined,
+      bingVerificationToken: data.bingVerificationToken
+        ? String(data.bingVerificationToken)
         : undefined,
       appCheckEnabled: Boolean(data.appCheckEnabled),
       maintenanceMode: Boolean(data.maintenanceMode),

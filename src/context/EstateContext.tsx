@@ -15,7 +15,16 @@ import {
   fetchPublishedBlogs,
   saveBlogAdmin,
 } from '../services/blogService';
-import { fetchSiteContent, saveSiteContentAdmin } from '../services/contentService';
+import {
+  fetchPublicSettings,
+  fetchSiteContent,
+  savePublicSettingsAdmin,
+  saveSiteContentAdmin,
+} from '../services/contentService';
+import {
+  initializeMarketingIntegrations,
+  resolveEffectiveSiteSettings,
+} from '../lib/analytics';
 import {
   deleteLeadAdmin,
   fetchAllLeadsAdmin,
@@ -52,6 +61,7 @@ import type {
   PropertyCategory,
   SeoPageConfig,
   SiteContent,
+  SiteSettings,
   SubcategoryConfig,
 } from '../types';
 import {
@@ -74,6 +84,7 @@ interface EstateContextValue {
   leadsLoading: boolean;
   leadsError: string | null;
   siteContent: SiteContent;
+  siteSettings: SiteSettings;
   seoConfigs: SeoPageConfig[];
   adminUser: AdminUser | null;
   authReady: boolean;
@@ -110,15 +121,15 @@ interface EstateContextValue {
   // Public Lead submissions
   submitLead: (
     input: CreateEnquiryInput
-  ) => Promise<{ ok: boolean; lead?: Lead; referenceNumber?: string; error?: string }>;
+  ) => Promise<{ ok: boolean; lead?: Lead; referenceNumber?: string; emailStatus?: string; error?: string }>;
   submitSellLead: (
     options: SubmitSellPropertyOptions
-  ) => Promise<{ ok: boolean; lead?: Lead; referenceNumber?: string; error?: string }>;
+  ) => Promise<{ ok: boolean; lead?: Lead; referenceNumber?: string; emailStatus?: string; error?: string }>;
 
   // Authenticated CRM mutations
   updateLead: (
     id: string,
-    updates: Partial<Pick<Lead, 'status' | 'assignedTo' | 'followUpDate' | 'notes'>>
+    updates: Partial<Pick<Lead, 'status' | 'priority' | 'assignedTo' | 'followUpDate' | 'notes'>>
   ) => Promise<{ ok: boolean; error?: string }>;
   updateLeadStatus: (id: string, status: LeadStatus) => Promise<{ ok: boolean; error?: string }>;
   addLeadNote: (id: string, note: string) => Promise<{ ok: boolean; error?: string }>;
@@ -126,6 +137,7 @@ interface EstateContextValue {
 
   // CMS & SEO mutations (Admin)
   updateSiteContent: (content: SiteContent) => Promise<{ ok: boolean; error?: string }>;
+  updateSiteSettings: (settings: SiteSettings) => Promise<{ ok: boolean; error?: string }>;
   updateSeoConfig: (config: SeoPageConfig) => Promise<{ ok: boolean; error?: string }>;
 }
 
@@ -161,6 +173,9 @@ export function EstateProvider({ children }: { children: React.ReactNode }) {
   const [leadsLoading, setLeadsLoading] = useState(false);
   const [leadsError, setLeadsError] = useState<string | null>(null);
   const [siteContent, setSiteContent] = useState<SiteContent>(SEED_SITE_CONTENT);
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(() =>
+    resolveEffectiveSiteSettings(null)
+  );
   const [seoConfigs, setSeoConfigs] = useState<SeoPageConfig[]>(SEED_SEO_CONFIGS);
 
   const refreshPublicData = useCallback(async () => {
@@ -168,14 +183,16 @@ export function EstateProvider({ children }: { children: React.ReactNode }) {
     setArticlesLoading(true);
     setPropertiesError(null);
 
-    const [propsRes, locsRes, catsRes, blogsRes, contentRes, seoRes] = await Promise.allSettled([
-      fetchPublishedProperties(48),
-      fetchLocations(),
-      fetchCategories(),
-      fetchPublishedBlogs(40),
-      fetchSiteContent(),
-      fetchSeoPages(),
-    ]);
+    const [propsRes, locsRes, catsRes, blogsRes, contentRes, seoRes, settingsRes] =
+      await Promise.allSettled([
+        fetchPublishedProperties(48),
+        fetchLocations(),
+        fetchCategories(),
+        fetchPublishedBlogs(40),
+        fetchSiteContent(),
+        fetchSeoPages(),
+        fetchPublicSettings(),
+      ]);
 
     if (propsRes.status === 'fulfilled') {
       setProperties(propsRes.value);
@@ -249,6 +266,11 @@ export function EstateProvider({ children }: { children: React.ReactNode }) {
         return Array.from(merged.values());
       });
     }
+
+    const remoteSettings = settingsRes.status === 'fulfilled' ? settingsRes.value : null;
+    const mergedSettings = resolveEffectiveSiteSettings(remoteSettings);
+    setSiteSettings(mergedSettings);
+    initializeMarketingIntegrations(mergedSettings);
   }, []);
 
   const refreshAdminData = useCallback(async () => {
@@ -587,7 +609,7 @@ export function EstateProvider({ children }: { children: React.ReactNode }) {
   const updateLead = useCallback(
     async (
       id: string,
-      updates: Partial<Pick<Lead, 'status' | 'assignedTo' | 'followUpDate' | 'notes'>>
+      updates: Partial<Pick<Lead, 'status' | 'priority' | 'assignedTo' | 'followUpDate' | 'notes'>>
     ) => {
       if (!adminUser || !canManageLeads(adminUser.role)) {
         return { ok: false, error: 'Insufficient permissions to update leads.' };
@@ -659,6 +681,23 @@ export function EstateProvider({ children }: { children: React.ReactNode }) {
     [adminUser]
   );
 
+  const updateSiteSettings = useCallback(
+    async (settings: SiteSettings) => {
+      if (!adminUser || (adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'ADMIN')) {
+        return { ok: false, error: 'Insufficient permissions to update marketing & site settings.' };
+      }
+      try {
+        await savePublicSettingsAdmin(settings);
+        setSiteSettings(settings);
+        initializeMarketingIntegrations(settings);
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: extractErrorMessage(err, 'Unable to save marketing settings.') };
+      }
+    },
+    [adminUser]
+  );
+
   const updateSeoConfig = useCallback(
     async (config: SeoPageConfig) => {
       if (!adminUser || !canManageContentAndSeo(adminUser.role)) {
@@ -692,6 +731,7 @@ export function EstateProvider({ children }: { children: React.ReactNode }) {
       leadsLoading,
       leadsError,
       siteContent,
+      siteSettings,
       seoConfigs,
       adminUser,
       authReady,
@@ -717,6 +757,7 @@ export function EstateProvider({ children }: { children: React.ReactNode }) {
       addLeadNote,
       deleteLead,
       updateSiteContent,
+      updateSiteSettings,
       updateSeoConfig,
     }),
     [
@@ -732,6 +773,7 @@ export function EstateProvider({ children }: { children: React.ReactNode }) {
       leadsLoading,
       leadsError,
       siteContent,
+      siteSettings,
       seoConfigs,
       adminUser,
       authReady,
@@ -757,6 +799,7 @@ export function EstateProvider({ children }: { children: React.ReactNode }) {
       addLeadNote,
       deleteLead,
       updateSiteContent,
+      updateSiteSettings,
       updateSeoConfig,
     ]
   );

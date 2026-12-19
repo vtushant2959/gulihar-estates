@@ -1,14 +1,74 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
+  if (mode === 'development') {
+    dotenv.config({path: path.resolve(__dirname, '.env.local')});
+    dotenv.config({path: path.resolve(__dirname, '.env')});
+  }
+
   return {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'local-vercel-api-bridge',
+        apply: 'serve',
+        configureServer(server) {
+          server.middlewares.use(async (req, res, next) => {
+            const urlPath = (req.url || '').split('?')[0];
+            if (urlPath === '/admin/sw.js') {
+              res.setHeader('Service-Worker-Allowed', '/admin/');
+              res.setHeader('Cache-Control', 'no-cache');
+            }
+            if (urlPath === '/admin/manifest.webmanifest') {
+              res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+            }
+            if (!urlPath.startsWith('/api/')) {
+              next();
+              return;
+            }
+
+            const rel = urlPath.replace(/^\/+/, '').replace(/\.\.+/g, '');
+            const candidateTs = path.resolve(__dirname, `${rel}.ts`);
+            const candidateIndexTs = path.resolve(__dirname, rel, 'index.ts');
+            const targetFile = fs.existsSync(candidateTs)
+              ? candidateTs
+              : fs.existsSync(candidateIndexTs)
+                ? candidateIndexTs
+                : null;
+
+            if (!targetFile) {
+              res.statusCode = 404;
+              res.setHeader('Content-Type', 'application/json; charset=utf-8');
+              res.end(JSON.stringify({error: `API route not found: ${urlPath}`}));
+              return;
+            }
+
+            try {
+              const mod = await server.ssrLoadModule(targetFile);
+              if (typeof mod?.default !== 'function') {
+                res.statusCode = 500;
+                res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                res.end(JSON.stringify({error: 'API handler default export missing.'}));
+                return;
+              }
+              await mod.default(req, res);
+            } catch (err) {
+              console.error(`Dev API bridge error (${urlPath}):`, err);
+              if (!res.headersSent) {
+                res.statusCode = 500;
+                res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                res.end(JSON.stringify({error: 'Internal server error in dev API bridge.'}));
+              }
+            }
+          });
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

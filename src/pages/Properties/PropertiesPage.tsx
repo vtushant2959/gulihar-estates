@@ -170,9 +170,9 @@ export function PropertiesPage({
       return next;
     });
     if (key === 'search' && typeof value === 'string' && value.trim().length >= 3) {
-      trackEvent('property_search', { query_length: value.trim().length });
+      trackEvent('search', { query_length: value.trim().length });
     } else if (key !== 'search') {
-      trackEvent('filter_applied', { filter_key: String(key), filter_value: String(value) });
+      trackEvent('property_filter', { filter_key: String(key), filter_value: String(value) });
     }
   };
 

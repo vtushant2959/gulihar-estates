@@ -1,9 +1,10 @@
-import { Suspense, lazy } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Suspense, lazy, useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
 import { EstateProvider } from './context/EstateContext';
 import { SEO_COMBO_LANDING_PAGES } from './data/seedTaxonomy';
+import { trackPageView } from './lib/analytics';
 import { SmoothScrollProvider } from './components/animations/SmoothScrollProvider';
 import { PublicLayout } from './components/layout/PublicLayout';
 import { BrandLogo } from './components/common/BrandLogo';
@@ -49,6 +50,9 @@ const LazyArticlePage = lazy(() =>
 const LazyContactPage = lazy(() =>
   import('./pages/Contact/ContactPage').then((m) => ({ default: m.ContactPage }))
 );
+const LazyThankYouPage = lazy(() =>
+  import('./pages/ThankYou/ThankYouPage').then((m) => ({ default: m.ThankYouPage }))
+);
 const LazyPrivacyPolicyPage = lazy(() =>
   import('./pages/Legal/LegalPages').then((m) => ({ default: m.PrivacyPolicyPage }))
 );
@@ -81,12 +85,23 @@ function PublicRouteFallback() {
   );
 }
 
+function RouteAnalyticsTracker() {
+  const { pathname, search } = useLocation();
+
+  useEffect(() => {
+    trackPageView(pathname, search, document.title);
+  }, [pathname, search]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
         <EstateProvider>
           <BrowserRouter>
+            <RouteAnalyticsTracker />
             <SmoothScrollProvider>
               <Routes>
                 {/* Dedicated Admin CMS Route (Code-split) */}
@@ -139,6 +154,16 @@ export default function App() {
                     <PublicLayout>
                       <Suspense fallback={<PublicRouteFallback />}>
                         <LazyPropertiesPage />
+                      </Suspense>
+                    </PublicLayout>
+                  }
+                />
+                <Route
+                  path="/properties/investment"
+                  element={
+                    <PublicLayout>
+                      <Suspense fallback={<PublicRouteFallback />}>
+                        <LazyInvestmentPage />
                       </Suspense>
                     </PublicLayout>
                   }
@@ -262,6 +287,16 @@ export default function App() {
                     <PublicLayout>
                       <Suspense fallback={<PublicRouteFallback />}>
                         <LazyContactPage />
+                      </Suspense>
+                    </PublicLayout>
+                  }
+                />
+                <Route
+                  path="/thank-you"
+                  element={
+                    <PublicLayout>
+                      <Suspense fallback={<PublicRouteFallback />}>
+                        <LazyThankYouPage />
                       </Suspense>
                     </PublicLayout>
                   }

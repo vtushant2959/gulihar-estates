@@ -83,9 +83,44 @@ export function InvestmentPage() {
         </div>
       </section>
 
-      {/* Asset Classes */}
-      <section className="mx-auto max-w-[1440px] px-6 py-24 lg:px-12">
-        <div className="border-b border-[#171917]/12 pb-8">
+      {/* Investment Enquiry-First Section & Asset Perspectives */}
+      <section className="mx-auto max-w-[1440px] px-6 py-20 lg:px-12">
+        <div
+          id="investment-enquiry"
+          className="border border-[#171917]/12 bg-[#171917] p-8 text-[#F5F2EA] lg:p-14"
+        >
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <p className="text-xs font-medium tracking-[0.16em] text-[#B79A69]">
+                INVESTMENT CONSULTATION
+              </p>
+              <h2 className="mt-3 font-serif text-3xl sm:text-4xl">
+                Discuss Your Investment Horizon
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-[#A7A49B]">
+                Outline your preferred asset class, capital allocation range, and timeline to
+                arrange a private discussion with Sunil Gulihar and Satvik Gulihar.
+              </p>
+              <p className="mt-6 border border-[#B79A69]/35 bg-[#1F221F] px-5 py-4 text-xs leading-relaxed text-[#A7A49B]">
+                Advisory Disclosure: Real estate markets are subject to regulatory, economic, and
+                liquidity risks. Gulihar Estates provides property consultation and local market
+                context and does not guarantee returns, rental yields, or future capital
+                appreciation. Clients are encouraged to conduct independent legal, financial, and
+                tax due diligence.
+              </p>
+            </div>
+            <div className="lg:col-span-7">
+              <EnquiryForm
+                dark
+                defaultEnquiryType="Investment Enquiry"
+                ctaLabel="Request Investment Discussion"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Asset Classes */}
+        <div className="mt-20 border-b border-[#171917]/12 pb-8">
           <p className="text-xs font-medium tracking-[0.16em] text-[#B79A69]">
             ASSET PERSPECTIVES
           </p>
@@ -117,38 +152,6 @@ export function InvestmentPage() {
             </Reveal>
           ))}
         </div>
-
-        <p className="mt-10 border border-[#171917]/15 bg-[#ECE7DC] px-6 py-5 text-xs leading-relaxed text-[#5A5952]">
-          Advisory Disclosure: Real estate markets are subject to regulatory, economic, and
-          liquidity risks. Gulihar Estates provides property consultation and local market context
-          and does not guarantee returns, rental yields, or future capital appreciation. Clients are
-          encouraged to conduct independent legal, financial, and tax due diligence.
-        </p>
-
-        {/* Investment Consultation Form */}
-        <section className="mt-20 border border-[#171917]/12 bg-[#171917] p-8 text-[#F5F2EA] lg:p-14">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <p className="text-xs font-medium tracking-[0.16em] text-[#B79A69]">
-                INVESTMENT CONSULTATION
-              </p>
-              <h2 className="mt-3 font-serif text-3xl sm:text-4xl">
-                Discuss Your Investment Horizon
-              </h2>
-              <p className="mt-4 text-sm leading-relaxed text-[#A7A49B]">
-                Outline your preferred asset class, capital allocation range, and timeline to
-                arrange a private discussion with Sunil Gulihar and Satvik Gulihar.
-              </p>
-            </div>
-            <div className="lg:col-span-7">
-              <EnquiryForm
-                dark
-                defaultEnquiryType="Investment Enquiry"
-                ctaLabel="Request Investment Discussion"
-              />
-            </div>
-          </div>
-        </section>
       </section>
     </div>
   );

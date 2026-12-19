@@ -1,8 +1,14 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, MessageCircle } from 'lucide-react';
 import { useEstate } from '../../context/EstateContext';
 import { trackEvent } from '../../lib/analytics';
 import type { EnquiryType } from '../../types';
+import {
+  getLeadAttribution,
+  saveConfirmationSession,
+  type ThankYouConfirmationPayload,
+} from '../../utils/attribution';
 import {
   buildWhatsAppUrl,
   validateEnquiryInput,
@@ -15,10 +21,64 @@ const ENQUIRY_TYPES: EnquiryType[] = [
   'SELL PROPERTY LEAD',
   'Rent a Property',
   'Commercial Property Enquiry',
+  'Industrial Property Enquiry',
   'Agricultural Land Enquiry',
   'Investment Enquiry',
   'Property Consultation',
 ];
+
+const LOCATION_PRESETS = [
+  'Faridabad',
+  'Noida',
+  'Delhi',
+  'Gurugram',
+  'Greater Noida',
+  'Other Delhi NCR Locations',
+] as const;
+
+const OTHER_LOCATION_VALUE = 'Other Location';
+
+const CAPITAL_BUDGET_TIERS = [
+  'Under INR 1.5 Cr',
+  'INR 1.5 Cr - 3 Cr',
+  'INR 3 Cr - 6 Cr',
+  'INR 6 Cr - 12 Cr',
+  'INR 12 Cr - 25 Cr',
+  'Above INR 25 Cr',
+  'Not Decided',
+  'Other Custom Budget',
+] as const;
+
+const RENTAL_BUDGET_TIERS = [
+  'Under INR 35,000 / month',
+  'INR 35,000 - 75,000 / month',
+  'INR 75,000 - 1.5 Lakh / month',
+  'INR 1.5 Lakh - 4 Lakh / month',
+  'Above INR 4 Lakh / month',
+  'Not Decided',
+  'Other Custom Budget',
+] as const;
+
+function createSessionIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `enq-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function resolveInitialLocationState(defaultLocation: string): {
+  choice: string;
+  custom: string;
+} {
+  const trimmed = (defaultLocation || '').trim();
+  if (!trimmed) return { choice: '', custom: '' };
+  const exactPreset = LOCATION_PRESETS.find((p) => p.toLowerCase() === trimmed.toLowerCase());
+  if (exactPreset) return { choice: exactPreset, custom: '' };
+  if (trimmed.toLowerCase() === 'delhi ncr' || trimmed.toLowerCase() === 'other locations') {
+    return { choice: 'Other Delhi NCR Locations', custom: '' };
+  }
+  return { choice: OTHER_LOCATION_VALUE, custom: trimmed };
+}
 
 interface EnquiryFormProps {
   mode?: 'general' | 'property' | 'agricultural';
@@ -29,6 +89,7 @@ interface EnquiryFormProps {
   defaultLocation?: string;
   ctaLabel?: string;
   dark?: boolean;
+  disableRedirect?: boolean;
 }
 
 export function EnquiryForm({
@@ -40,9 +101,13 @@ export function EnquiryForm({
   defaultLocation = '',
   ctaLabel = 'Start a Conversation',
   dark = false,
+  disableRedirect = false,
 }: EnquiryFormProps) {
   const idPrefix = useId();
+  const navigate = useNavigate();
   const { submitLead, siteContent } = useEstate();
+
+  const initialLoc = useMemo(() => resolveInitialLocationState(defaultLocation), [defaultLocation]);
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -50,17 +115,58 @@ export function EnquiryForm({
   const [enquiryType, setEnquiryType] = useState<EnquiryType>(
     mode === 'agricultural' ? 'Agricultural Land Enquiry' : defaultEnquiryType
   );
-  const [location, setLocation] = useState(defaultLocation);
-  const [budget, setBudget] = useState('');
-  const [ownershipContext, setOwnershipContext] = useState('Individual Buyer / Direct Family Holding');
-  const [documentationNote, setDocumentationNote] = useState('Requesting site inspection & revenue record review');
+  const [locationChoice, setLocationChoice] = useState(initialLoc.choice);
+  const [customLocation, setCustomLocation] = useState(initialLoc.custom);
+  const [budgetChoice, setBudgetChoice] = useState('');
+  const [customBudget, setCustomBudget] = useState('');
+  const [ownershipContext, setOwnershipContext] = useState(
+    'Individual Buyer / Direct Family Holding'
+  );
+  const [documentationNote, setDocumentationNote] = useState(
+    'Requesting site inspection & revenue record review'
+  );
   const [message, setMessage] = useState('');
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [websiteHoneypot, setWebsiteHoneypot] = useState('');
 
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [idempotencyKey, setIdempotencyKey] = useState<string>(() =>
+    createSessionIdempotencyKey()
+  );
+  const formStartedRef = useRef(false);
+
+  const isRental = enquiryType === 'Rent a Property';
+  const budgetOptions = isRental ? RENTAL_BUDGET_TIERS : CAPITAL_BUDGET_TIERS;
+
+  useEffect(() => {
+    setBudgetChoice((prev) => {
+      if (!prev) return '';
+      if ((budgetOptions as readonly string[]).includes(prev)) return prev;
+      return '';
+    });
+  }, [budgetOptions]);
+
+  const trackFormStart = () => {
+    if (formStartedRef.current) return;
+    formStartedRef.current = true;
+    trackEvent('form_start', {
+      form_type: mode,
+      enquiry_type: enquiryType,
+      has_property_ref: Boolean(propertyRefId),
+    });
+  };
+
+  const resolvedLocation =
+    locationChoice === OTHER_LOCATION_VALUE ? customLocation.trim() : locationChoice.trim();
+
+  const resolvedBudget =
+    budgetChoice === 'Other Custom Budget'
+      ? customBudget.trim() || 'Custom Budget'
+      : budgetChoice.trim();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,8 +176,10 @@ export function EnquiryForm({
       fullName,
       phone,
       email,
-      location,
-      requireLocation: mode === 'agricultural',
+      location: resolvedLocation,
+      requireLocation: mode === 'agricultural' || locationChoice === OTHER_LOCATION_VALUE,
+      privacyAccepted,
+      requirePrivacyConsent: true,
     });
 
     if (Object.keys(validation).length > 0) {
@@ -98,6 +206,15 @@ export function EnquiryForm({
             ? `Enquiry regarding ${interestedProperty}`
             : 'Requested advisory callback');
 
+    const finalLocation = resolvedLocation || 'Delhi NCR';
+    const finalBudget = resolvedBudget || 'Not Decided';
+    const attribution = getLeadAttribution();
+    const consent = {
+      privacyAccepted: true,
+      marketingOptIn,
+      recordedAt: new Date().toISOString(),
+    };
+
     const result = await submitLead({
       fullName: fullName.trim(),
       phone: phone.trim(),
@@ -107,11 +224,14 @@ export function EnquiryForm({
       propertyId,
       propertyRefId,
       propertyType: mode === 'agricultural' ? 'Agricultural Land' : undefined,
-      location: location.trim() || 'Delhi NCR',
-      budget: budget.trim() || 'To be discussed',
+      location: finalLocation,
+      budget: finalBudget,
       message: composedMessage,
       source: typeof window !== 'undefined' ? window.location.pathname : 'website',
       website: websiteHoneypot,
+      idempotencyKey,
+      attribution,
+      consent,
     });
 
     setSubmitting(false);
@@ -124,25 +244,53 @@ export function EnquiryForm({
       return;
     }
 
-    trackEvent('enquiry_submitted', {
+    const refNumber = result.referenceNumber || result.lead.id;
+    trackEvent('form_submit', {
+      enquiry_type: enquiryType,
+      mode,
+      reference_id: refNumber,
+    });
+    trackEvent('enquiry_submit', {
       enquiry_type: enquiryType,
       mode,
       has_property_ref: Boolean(propertyRefId),
     });
 
-    setSubmittedRef(result.referenceNumber || result.lead.id);
+    const confirmationPayload: ThankYouConfirmationPayload = {
+      referenceNumber: refNumber,
+      enquiryType,
+      location: finalLocation,
+      budget: finalBudget,
+      leadCollection: 'enquiries',
+      submittedAt: new Date().toISOString(),
+      emailStatus: result.emailStatus,
+    };
+    saveConfirmationSession(confirmationPayload);
+
+    if (!disableRedirect) {
+      navigate('/thank-you', { state: confirmationPayload });
+      return;
+    }
+
+    setSubmittedRef(refNumber);
   };
 
   const resetForm = () => {
     setFullName('');
     setPhone('');
     setEmail('');
-    setLocation(defaultLocation);
-    setBudget('');
+    setLocationChoice(initialLoc.choice);
+    setCustomLocation(initialLoc.custom);
+    setBudgetChoice('');
+    setCustomBudget('');
     setMessage('');
+    setPrivacyAccepted(false);
+    setMarketingOptIn(false);
     setErrors({});
     setSubmitError(null);
     setSubmittedRef(null);
+    setIdempotencyKey(createSessionIdempotencyKey());
+    formStartedRef.current = false;
   };
 
   const labelClass = dark
@@ -202,7 +350,7 @@ export function EnquiryForm({
                 href={buildWhatsAppUrl(siteContent.whatsappNumber, waText)}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => trackEvent('whatsapp_clicked', { placement: 'enquiry_confirmation' })}
+                onClick={() => trackEvent('whatsapp_click', { placement: 'enquiry_confirmation' })}
                 className="inline-flex items-center gap-2 bg-[#B79A69] px-5 py-2.5 text-xs font-medium tracking-[0.08em] text-[#171917] transition-opacity hover:opacity-90"
               >
                 <MessageCircle className="h-4 w-4" aria-hidden="true" />
@@ -225,7 +373,12 @@ export function EnquiryForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-6">
+    <form
+      onSubmit={handleSubmit}
+      onFocusCapture={trackFormStart}
+      noValidate
+      className="space-y-6"
+    >
       {/* Honeypot bot-trap field ignored by assistive technology and human visitors */}
       <div className="sr-only" aria-hidden="true">
         <label htmlFor={`${idPrefix}-website`}>Website</label>
@@ -261,7 +414,11 @@ export function EnquiryForm({
             className={inputClass(Boolean(errors.fullName))}
           />
           {errors.fullName && (
-            <p id={`${idPrefix}-name-error`} className="mt-1.5 text-xs text-red-500" role="alert">
+            <p
+              id={`${idPrefix}-name-error`}
+              className={`mt-1.5 text-xs ${dark ? 'text-red-300' : 'text-red-700'}`}
+              role="alert"
+            >
               {errors.fullName}
             </p>
           )}
@@ -269,7 +426,7 @@ export function EnquiryForm({
 
         <div>
           <label htmlFor={`${idPrefix}-phone`} className={labelClass}>
-            Phone Number *
+            Phone Number (+91) *
           </label>
           <input
             id={`${idPrefix}-phone`}
@@ -286,9 +443,17 @@ export function EnquiryForm({
             aria-describedby={errors.phone ? `${idPrefix}-phone-error` : undefined}
             className={inputClass(Boolean(errors.phone))}
           />
-          {errors.phone && (
-            <p id={`${idPrefix}-phone-error`} className="mt-1.5 text-xs text-red-500" role="alert">
+          {errors.phone ? (
+            <p
+              id={`${idPrefix}-phone-error`}
+              className={`mt-1.5 text-xs ${dark ? 'text-red-300' : 'text-red-700'}`}
+              role="alert"
+            >
               {errors.phone}
+            </p>
+          ) : (
+            <p className={`mt-1 text-[11px] ${dark ? 'text-[#A7A49B]' : 'text-[#5A5952]'}`}>
+              Enter 10-digit Indian mobile number (+91 prefix optional).
             </p>
           )}
         </div>
@@ -315,7 +480,11 @@ export function EnquiryForm({
             className={inputClass(Boolean(errors.email))}
           />
           {errors.email && (
-            <p id={`${idPrefix}-email-error`} className="mt-1.5 text-xs text-red-500" role="alert">
+            <p
+              id={`${idPrefix}-email-error`}
+              className={`mt-1.5 text-xs ${dark ? 'text-red-300' : 'text-red-700'}`}
+              role="alert"
+            >
               {errors.email}
             </p>
           )}
@@ -345,20 +514,46 @@ export function EnquiryForm({
           <label htmlFor={`${idPrefix}-location`} className={labelClass}>
             {mode === 'agricultural' ? 'Preferred Corridor / Location *' : 'Preferred Location'}
           </label>
-          <input
+          <select
             id={`${idPrefix}-location`}
-            type="text"
-            placeholder="e.g. Faridabad, Noida, South Delhi, Yamuna Corridor"
-            value={location}
+            value={locationChoice}
             onChange={(e) => {
-              setLocation(e.target.value);
+              setLocationChoice(e.target.value);
               if (errors.location) setErrors((prev) => ({ ...prev, location: undefined }));
             }}
             aria-invalid={Boolean(errors.location)}
             className={inputClass(Boolean(errors.location))}
-          />
+          >
+            <option value="" className={selectOptionClass}>
+              Select preferred NCR location
+            </option>
+            {LOCATION_PRESETS.map((loc) => (
+              <option key={loc} value={loc} className={selectOptionClass}>
+                {loc}
+              </option>
+            ))}
+            <option value={OTHER_LOCATION_VALUE} className={selectOptionClass}>
+              Other Location
+            </option>
+          </select>
+
+          {locationChoice === OTHER_LOCATION_VALUE && (
+            <input
+              id={`${idPrefix}-custom-location`}
+              type="text"
+              aria-label="Enter custom location"
+              placeholder="Specify city, sector, or highway corridor"
+              value={customLocation}
+              onChange={(e) => {
+                setCustomLocation(e.target.value);
+                if (errors.location) setErrors((prev) => ({ ...prev, location: undefined }));
+              }}
+              className={inputClass(Boolean(errors.location))}
+            />
+          )}
+
           {errors.location && (
-            <p className="mt-1.5 text-xs text-red-500" role="alert">
+            <p className={`mt-1.5 text-xs ${dark ? 'text-red-300' : 'text-red-700'}`} role="alert">
               {errors.location}
             </p>
           )}
@@ -366,18 +561,43 @@ export function EnquiryForm({
 
         <div>
           <label htmlFor={`${idPrefix}-budget`} className={labelClass}>
-            {mode === 'agricultural' ? 'Target Acreage & Indicative Budget' : 'Indicative Budget'}
+            {isRental
+              ? 'Indicative Monthly Budget (INR)'
+              : mode === 'agricultural'
+                ? 'Target Acreage & Indicative Budget'
+                : 'Indicative Budget (INR)'}
           </label>
-          <input
+          <select
             id={`${idPrefix}-budget`}
-            type="text"
-            placeholder={
-              mode === 'agricultural' ? 'e.g. 2 - 5 Acres · INR 8 Cr+' : 'e.g. INR 3 Cr - 8 Cr'
-            }
-            value={budget}
-            onChange={(e) => setBudget(e.target.value)}
+            value={budgetChoice}
+            onChange={(e) => setBudgetChoice(e.target.value)}
             className={inputClass()}
-          />
+          >
+            <option value="" className={selectOptionClass}>
+              Select budget bracket
+            </option>
+            {budgetOptions.map((tier) => (
+              <option key={tier} value={tier} className={selectOptionClass}>
+                {tier}
+              </option>
+            ))}
+          </select>
+
+          {budgetChoice === 'Other Custom Budget' && (
+            <input
+              id={`${idPrefix}-custom-budget`}
+              type="text"
+              aria-label="Enter custom budget"
+              placeholder={
+                isRental
+                  ? 'e.g. INR 2.5 Lakh / month or annual lease'
+                  : 'e.g. 2 - 5 Acres or INR 15 Cr+'
+              }
+              value={customBudget}
+              onChange={(e) => setCustomBudget(e.target.value)}
+              className={inputClass()}
+            />
+          )}
         </div>
       </div>
 
@@ -458,8 +678,68 @@ export function EnquiryForm({
         />
       </div>
 
+      {/* Explicit Privacy & Optional Marketing Consent */}
+      <div className="space-y-3 pt-1">
+        <label
+          htmlFor={`${idPrefix}-privacy`}
+          className={`flex cursor-pointer items-start gap-3 text-xs leading-relaxed ${
+            dark ? 'text-[#C9C2B3]' : 'text-[#46453F]'
+          }`}
+        >
+          <input
+            id={`${idPrefix}-privacy`}
+            type="checkbox"
+            required
+            checked={privacyAccepted}
+            onChange={(e) => {
+              setPrivacyAccepted(e.target.checked);
+              if (errors.privacyAccepted) {
+                setErrors((prev) => ({ ...prev, privacyAccepted: undefined }));
+              }
+            }}
+            aria-invalid={Boolean(errors.privacyAccepted)}
+            className="mt-1 h-4 w-4 shrink-0 accent-[#B79A69]"
+          />
+          <span>
+            I accept the{' '}
+            <Link
+              to="/privacy-policy"
+              className={`underline underline-offset-4 ${
+                dark ? 'text-[#F5F2EA] hover:text-[#B79A69]' : 'text-[#171917] hover:text-[#B79A69]'
+              }`}
+            >
+              Privacy Policy
+            </Link>{' '}
+            and authorize Gulihar Estates to respond to this enquiry via phone, WhatsApp, or email. *
+          </span>
+        </label>
+        {errors.privacyAccepted && (
+          <p className={`text-xs font-medium ${dark ? 'text-red-300' : 'text-red-700'}`} role="alert">
+            {errors.privacyAccepted}
+          </p>
+        )}
+
+        <label
+          htmlFor={`${idPrefix}-marketing`}
+          className={`flex cursor-pointer items-start gap-3 text-xs leading-relaxed ${
+            dark ? 'text-[#A7A49B]' : 'text-[#5A5952]'
+          }`}
+        >
+          <input
+            id={`${idPrefix}-marketing`}
+            type="checkbox"
+            checked={marketingOptIn}
+            onChange={(e) => setMarketingOptIn(e.target.checked)}
+            className="mt-1 h-4 w-4 shrink-0 accent-[#B79A69]"
+          />
+          <span>
+            Keep me updated on selective Delhi NCR real estate briefs and private mandates (optional).
+          </span>
+        </label>
+      </div>
+
       {submitError && (
-        <p role="alert" className="text-xs font-medium text-red-500">
+        <p role="alert" className={`text-xs font-medium ${dark ? 'text-red-300' : 'text-red-700'}`}>
           {submitError}
         </p>
       )}
@@ -478,11 +758,11 @@ export function EnquiryForm({
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
 
-        <p className={`text-xs ${dark ? 'text-[#A7A49B]' : 'text-[#7A7870]'}`}>
+        <p className={`text-xs ${dark ? 'text-[#A7A49B]' : 'text-[#5A5952]'}`}>
           Direct Advisory ·{' '}
           <a
             href={siteContent.phoneHref}
-            onClick={() => trackEvent('phone_clicked', { placement: 'enquiry_form' })}
+            onClick={() => trackEvent('phone_click', { placement: 'enquiry_form' })}
             className="underline underline-offset-4 tabular-nums"
           >
             {siteContent.phoneDisplay}

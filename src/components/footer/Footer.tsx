@@ -155,7 +155,7 @@ export function Footer() {
               <div className="mt-5 space-y-4 text-sm">
                 <a
                   href={siteContent.phoneHref}
-                  onClick={() => trackEvent('phone_clicked', { placement: 'footer' })}
+                  onClick={() => trackEvent('phone_click', { placement: 'footer' })}
                   className="flex items-center gap-2.5 text-[#F5F2EA] transition-colors hover:text-[#B79A69]"
                 >
                   <Phone className="h-4 w-4 shrink-0 text-[#B79A69]" aria-hidden="true" />
@@ -165,7 +165,7 @@ export function Footer() {
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackEvent('whatsapp_clicked', { placement: 'footer' })}
+                  onClick={() => trackEvent('whatsapp_click', { placement: 'footer' })}
                   className="flex items-center gap-2.5 text-[#F5F2EA] transition-colors hover:text-[#B79A69]"
                 >
                   <MessageCircle className="h-4 w-4 shrink-0 text-[#B79A69]" aria-hidden="true" />
@@ -255,7 +255,7 @@ export function Footer() {
         </div>
 
         {/* Subtle Developer Credit */}
-        <div className="mt-5 border-t border-[#F5F2EA]/8 pt-4 text-[11px] tracking-wide text-[#A7A49B]/75">
+        <div className="mt-5 border-t border-[#F5F2EA]/8 pt-4 text-[11px] tracking-wide text-[#A7A49B]">
           <p>
             Developed by{' '}
             <a

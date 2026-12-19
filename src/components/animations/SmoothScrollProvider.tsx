@@ -3,15 +3,54 @@ import { useLocation } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import { captureSessionAttribution } from '../../utils/attribution';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export function SmoothScrollProvider({ children }: { children: React.ReactNode }) {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const isAdmin = pathname.startsWith('/admin');
   const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
+    if (!isAdmin) {
+      captureSessionAttribution();
+    }
+  }, [isAdmin, pathname]);
+
+  useEffect(() => {
+    if (hash) {
+      const targetId = hash.replace(/^#/, '');
+      const scrollToTarget = () => {
+        const el = document.getElementById(targetId);
+        if (!el) return false;
+        const headerOffset = 96;
+        const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - headerOffset);
+        if (lenisRef.current) {
+          lenisRef.current.scrollTo(top, { immediate: false });
+        } else {
+          window.scrollTo({ top, behavior: 'smooth' });
+        }
+        return true;
+      };
+
+      let timerId: number | undefined;
+      if (!scrollToTarget()) {
+        timerId = window.setTimeout(() => {
+          scrollToTarget();
+        }, 180);
+      }
+
+      const refreshTimer = window.setTimeout(() => {
+        ScrollTrigger.refresh();
+      }, 260);
+
+      return () => {
+        if (timerId) window.clearTimeout(timerId);
+        window.clearTimeout(refreshTimer);
+      };
+    }
+
     if (lenisRef.current) {
       lenisRef.current.scrollTo(0, { immediate: true });
     } else {
@@ -22,7 +61,7 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
       ScrollTrigger.refresh();
     }, 120);
     return () => window.clearTimeout(timer);
-  }, [pathname]);
+  }, [pathname, hash]);
 
   useEffect(() => {
     if (isAdmin) return;

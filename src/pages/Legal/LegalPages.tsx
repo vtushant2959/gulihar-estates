@@ -56,28 +56,35 @@ export function PrivacyPolicyPage() {
   return (
     <LegalDocument
       title="Privacy Policy"
-      subtitle="How Gulihar Estates handles enquiry information shared through this website."
-      seoDescription="Privacy Policy for Gulihar Estates explaining enquiry data collection, usage, and contact preferences."
+      subtitle="How Gulihar Estates handles enquiry information, attribution signals, and email acknowledgements shared through this website."
+      seoDescription="Privacy Policy for Gulihar Estates explaining enquiry data collection, Gmail SMTP acknowledgements, attribution handling, and contact preferences."
       sections={[
         {
           heading: '1. Information You Provide',
           body: [
-            'When you submit an enquiry, property consultation brief, or owner listing form on Gulihar Estates, you voluntarily provide details such as your full name, phone number, email address, preferred location, budget range, and message.',
-            'We use this information solely to respond to your request, arrange requested property discussions, and coordinate advisory assistance.',
+            'When you submit an enquiry, property consultation brief, or owner listing form on Gulihar Estates, you voluntarily provide details such as your full name, phone number, email address, preferred location, budget range, and property brief.',
+            'We use this information solely to respond to your request, arrange requested property discussions, and coordinate direct advisory assistance.',
           ],
         },
         {
-          heading: '2. Confidentiality & Third-Party Sharing',
+          heading: '2. Automated Email Acknowledgements & CRM Routing',
           body: [
-            'Gulihar Estates respects client discretion. We do not sell personal contact records to third-party telemarketers or data brokers.',
-            'Information may be shared only where reasonably necessary to coordinate a property viewing or transaction with your awareness, or where required by applicable law.',
+            'Upon valid enquiry or property submission, Gulihar Estates sends an instant acknowledgement email to your submitted email address and dispatches a structured advisory notification to our official desk via encrypted SSL/TLS Gmail SMTP transport.',
+            'Optional promotional or market update communications are sent only when you explicitly check the separate optional marketing opt-in box.',
           ],
         },
         {
-          heading: '3. Local Storage & Technical Preferences',
+          heading: '3. Campaign Attribution & Privacy-Safe Measurement',
           body: [
-            'This application may store interface and administrative configuration preferences locally in your browser to preserve continuity across sessions.',
-            'You may contact us at +91 9220123800 to request deletion or updates to any enquiry details previously submitted.',
+            'When marketing measurement is consented, technical attribution parameters such as UTM tags or referral paths may be recorded alongside your enquiry so our advisors understand how visitors discover Gulihar Estates.',
+            'Personally identifiable details are never injected into public analytics data-layer events unless explicit user consent and hashed first-party conversion rules apply.',
+          ],
+        },
+        {
+          heading: '4. Confidentiality & Data Retention Controls',
+          body: [
+            'Gulihar Estates respects client discretion and never sells personal contact records to third-party telemarketers or data brokers.',
+            'Ownership documents uploaded through the Sell Your Property workflow are stored in private, non-public storage accessible only to authorized administrators. You may contact us at +91 9220123800 to request deletion or updates to any enquiry details previously submitted.',
           ],
         },
       ]}
@@ -151,27 +158,27 @@ export function CookiePolicyPage() {
   return (
     <LegalDocument
       title="Cookie Policy"
-      subtitle="How Gulihar Estates uses browser storage, technical cookies, and privacy-conscious analytics."
-      seoDescription="Cookie Policy for Gulihar Estates explaining essential session storage, security protection tokens, and analytics preferences."
+      subtitle="How Gulihar Estates uses essential browser storage, consent preferences, and privacy-conscious analytics."
+      seoDescription="Cookie Policy for Gulihar Estates explaining essential session storage, consent controls, security protection tokens, and analytics preferences."
       sections={[
         {
           heading: '1. Essential Technical Storage & Security',
           body: [
-            'Gulihar Estates uses essential browser storage and security mechanisms required for reliable navigation, form submission protection, and authenticated administration workflows.',
+            'Gulihar Estates uses essential browser storage and security mechanisms required for reliable navigation, form submission protection, duplicate-submission prevention, and authenticated administration workflows.',
             'Security services such as Firebase Authentication (for authorized administrators only) and Firebase App Check may store short-lived tokens in your browser to protect public enquiry endpoints from automated abuse.',
           ],
         },
         {
-          heading: '2. Privacy-Conscious Analytics',
+          heading: '2. Consent Controls & Marketing Tags',
           body: [
-            'Where Firebase Analytics or Google Analytics measurement is enabled on production domains, aggregated usage events such as page views, location filter selections, and enquiry confirmation counts may be collected to improve property discovery.',
-            'Gulihar Estates strips personal contact fields such as names, phone numbers, email addresses, and street addresses prior to recording analytics events.',
+            'Non-essential analytics and tag management scripts (Google Analytics 4 and Google Tag Manager) remain disabled by default until you click "Accept Analytics" in the Cookie Consent banner.',
+            'When declined, Gulihar Estates limits storage strictly to essential security and site functionality and transmits no analytics events.',
           ],
         },
         {
           heading: '3. Managing Browser Preferences',
           body: [
-            'You can clear or restrict cookies and local browser storage at any time through your web browser privacy settings. Disabling essential browser storage will not prevent you from browsing public property pages or calling Gulihar Estates directly at +91 9220123800.',
+            'You can reopen Cookie Settings from the website footer at any time, or clear cookies and local browser storage through your web browser privacy settings. Disabling non-essential cookies will never prevent you from browsing public property pages or calling Gulihar Estates directly at +91 9220123800.',
           ],
         },
       ]}

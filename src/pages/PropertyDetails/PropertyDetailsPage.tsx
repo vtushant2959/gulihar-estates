@@ -64,7 +64,7 @@ export function PropertyDetailsPage({ slugOverride }: { slugOverride?: string } 
 
   useEffect(() => {
     if (!property) return;
-    trackEvent('property_viewed', {
+    trackEvent('view_item', {
       property_id: property.id,
       property_slug: property.slug,
       category: property.category,
@@ -556,7 +556,7 @@ export function PropertyDetailsPage({ slugOverride }: { slugOverride?: string } 
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() =>
-                      trackEvent('whatsapp_clicked', {
+                      trackEvent('whatsapp_click', {
                         placement: 'property_details',
                         property_id: property.id,
                       })
@@ -569,7 +569,7 @@ export function PropertyDetailsPage({ slugOverride }: { slugOverride?: string } 
                   <a
                     href={siteContent.phoneHref}
                     onClick={() =>
-                      trackEvent('phone_clicked', {
+                      trackEvent('phone_click', {
                         placement: 'property_details',
                         property_id: property.id,
                       })

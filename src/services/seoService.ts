@@ -1,4 +1,5 @@
 import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
+import { frontendEnv } from '../lib/env';
 import { db } from '../lib/firebase';
 import {
   COLLECTIONS,
@@ -11,11 +12,7 @@ import {
 import type { SeoPageConfig } from '../types';
 import { sanitizePlainText } from '../utils/rbac';
 
-export const PRODUCTION_SITE_URL =
-  ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_SITE_URL)?.replace(
-    /\/+$/,
-    ''
-  ) || 'https://guliharestates.in';
+export const PRODUCTION_SITE_URL = frontendEnv.siteUrl;
 
 export function buildCanonicalUrl(path: string): string {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;

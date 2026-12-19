@@ -132,13 +132,14 @@ service cloud.firestore {
 
     function isValidLeadUpdate() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status', 'assignedTo', 'followUpDate', 'notes', 'updatedAt'
+          'status', 'priority', 'assignedTo', 'followUpDate', 'notes', 'updatedAt'
         ])
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.status in [
-          'New', 'Contacted', 'Qualified', 'Site Visit Scheduled',
-          'Negotiation', 'Converted', 'Lost'
+          'New', 'Contacted', 'Qualified', 'Follow-up Required',
+          'Site Visit Scheduled', 'Negotiation', 'Converted', 'Closed', 'Lost'
         ]
+        && (request.resource.data.priority == null || request.resource.data.priority in ['Low', 'Normal', 'High', 'Urgent'])
         && request.resource.data.notes is list
         && request.resource.data.notes.size() <= 100
         && request.resource.data.updatedAt == request.time;
@@ -316,12 +317,38 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 9. SETTINGS & MEDIA ASSET REGISTRY
+    // 9. SETTINGS, EMAIL LOGS & MEDIA ASSET REGISTRY
     // =========================================================================
 
+    match /emailLogs/{logId} {
+      allow read: if isSalesManagerOrAbove();
+      allow write: if false;
+    }
+
     match /settings/{docId} {
-      allow read: if docId == 'public' || isSuperAdmin();
-      allow write: if isSuperAdmin() && isValidId(docId);
+      allow read: if docId == 'public' || docId == 'aiAssistant' || isSuperAdmin();
+      allow write: if (
+        docId == 'public'
+          ? isAdminOrSuper()
+          : docId == 'aiAssistant'
+            ? isContentManagerOrAbove()
+            : isSuperAdmin()
+      ) && isValidId(docId);
+    }
+
+    match /aiKnowledge/{entryId} {
+      allow read: if resource.data.enabled == true || isContentManagerOrAbove();
+      allow create, update: if isContentManagerOrAbove()
+        && isValidId(entryId)
+        && isNonEmptyString(request.resource.data.title, 3, 160)
+        && isNonEmptyString(request.resource.data.contentEn, 5, 1600)
+        && request.resource.data.enabled is bool;
+      allow delete: if isContentManagerOrAbove();
+    }
+
+    match /aiTelemetry/{docId} {
+      allow read: if hasActiveAdminRecord();
+      allow write: if false;
     }
 
     match /mediaAssets/{assetId} {
@@ -333,7 +360,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 10. DEFAULT DENY EVERYTHING ELSE (INCLUDING _rateLimits)
+    // 10. DEFAULT DENY EVERYTHING ELSE (INCLUDING _rateLimits, _aiUsage)
     // =========================================================================
 
     match /{document=**} {

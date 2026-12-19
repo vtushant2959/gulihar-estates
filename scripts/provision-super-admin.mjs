@@ -5,7 +5,7 @@
  * Usage (with Google Application Default Credentials or GOOGLE_APPLICATION_CREDENTIALS):
  *   ADMIN_EMAIL="sunil@guliharestates.in" \
  *   ADMIN_NAME="Sunil Gulihar" \
- *   ADMIN_PASSWORD="Guliharestates@" \
+ *   ADMIN_PASSWORD="<strong-unique-password-12+-chars>" \
  *   ADMIN_ROLE="SUPER_ADMIN" \
  *   node scripts/provision-super-admin.mjs
  *

@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, MessageCircle, Phone } from 'lucide-react';
 import { useEstate } from '../../context/EstateContext';
 import { usePageSeo } from '../../hooks/usePageSeo';
+import { trackEvent } from '../../lib/analytics';
 import { PRODUCTION_SITE_URL } from '../../services/seoService';
 import { getCategoryRoutePath } from '../../data/seedTaxonomy';
-import type { PropertyCategory } from '../../types';
+import type { EnquiryType, PropertyCategory } from '../../types';
+import { buildWhatsAppUrl } from '../../utils/propertyFilters';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { ArchitecturalImage } from '../../components/common/ArchitecturalImage';
 import { FaqAccordion } from '../../components/common/FaqAccordion';
@@ -19,8 +21,23 @@ interface CategoryPropertyPageProps {
   subCategorySlug?: string;
 }
 
+function mapCategoryEnquiryType(category: PropertyCategory): EnquiryType {
+  switch (category) {
+    case 'Commercial':
+      return 'Commercial Property Enquiry';
+    case 'Industrial':
+      return 'Industrial Property Enquiry';
+    case 'Rental':
+      return 'Rent a Property';
+    case 'Agricultural Land':
+      return 'Agricultural Land Enquiry';
+    default:
+      return 'Buy a Property';
+  }
+}
+
 export function CategoryPropertyPage({ category, subCategorySlug }: CategoryPropertyPageProps) {
-  const { categories, properties } = useEstate();
+  const { categories, properties, siteContent } = useEstate();
 
   const catConfig = useMemo(
     () => categories.find((c) => c.category === category) ?? categories[0],
@@ -38,6 +55,12 @@ export function CategoryPropertyPage({ category, subCategorySlug }: CategoryProp
   const baseRoute = getCategoryRoutePath(catConfig.category);
   const pageTitle = activeSub ? activeSub.name : catConfig.name;
   const pageIntro = activeSub ? activeSub.description : catConfig.editorialOverview;
+  const defaultEnquiryType = mapCategoryEnquiryType(catConfig.category);
+
+  const whatsappUrl = buildWhatsAppUrl(
+    siteContent.whatsappNumber,
+    `Hello Gulihar Estates, I am enquiring about ${pageTitle} opportunities across Delhi NCR.`
+  );
 
   const similarProperties = useMemo(() => {
     const others = properties.filter((p) => {
@@ -93,7 +116,7 @@ export function CategoryPropertyPage({ category, subCategorySlug }: CategoryProp
   return (
     <div className="bg-[#F5F2EA]">
       {/* Editorial Category Banner */}
-      <section className="relative flex min-h-[48vh] items-end overflow-hidden bg-[#171917] pb-14 pt-32 text-[#F5F2EA]">
+      <section className="relative flex min-h-[46vh] items-end overflow-hidden bg-[#171917] pb-14 pt-32 text-[#F5F2EA]">
         <div className="absolute inset-0">
           <ArchitecturalImage
             src={catConfig.heroImage}
@@ -164,6 +187,63 @@ export function CategoryPropertyPage({ category, subCategorySlug }: CategoryProp
         )}
       </div>
 
+      {/* Enquiry-First Advisory Panel */}
+      <section
+        id="category-enquiry"
+        aria-label={`Enquire for ${pageTitle}`}
+        className="mx-auto max-w-[1440px] px-6 pt-10 lg:px-12"
+      >
+        <div className="grid grid-cols-1 gap-8 border border-[#171917]/12 bg-white p-7 lg:grid-cols-12 lg:p-10">
+          <div className="flex flex-col justify-between lg:col-span-5">
+            <div>
+              <p className="text-xs font-medium tracking-[0.16em] text-[#B79A69]">
+                ENQUIRY-FIRST ADVISORY
+              </p>
+              <h2 className="mt-2 font-serif text-3xl text-[#171917] sm:text-4xl">
+                Discuss {pageTitle} Options Directly With Our Principals
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-[#5A5952]">
+                Many private {pageTitle.toLowerCase()} mandates are matched off-market prior to
+                website publication. Share your target location and budget range to receive
+                verified availability from Sunil Gulihar and Satvik Gulihar.
+              </p>
+            </div>
+
+            <div className="mt-6 flex flex-wrap gap-3 border-t border-[#171917]/10 pt-5">
+              <a
+                href={siteContent.phoneHref}
+                onClick={() =>
+                  trackEvent('phone_click', { placement: `category_${catConfig.slug}` })
+                }
+                className="inline-flex min-h-11 items-center gap-2 border border-[#171917]/20 px-4 py-2.5 text-xs font-medium text-[#171917] hover:border-[#171917] tabular-nums"
+              >
+                <Phone className="h-3.5 w-3.5 text-[#B79A69]" aria-hidden="true" />
+                <span>{siteContent.phoneDisplay}</span>
+              </a>
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() =>
+                  trackEvent('whatsapp_click', { placement: `category_${catConfig.slug}` })
+                }
+                className="inline-flex min-h-11 items-center gap-2 bg-[#B79A69]/20 px-4 py-2.5 text-xs font-medium text-[#171917] hover:bg-[#B79A69]/35"
+              >
+                <MessageCircle className="h-3.5 w-3.5 text-[#171917]" aria-hidden="true" />
+                <span>WhatsApp Advisory</span>
+              </a>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7">
+            <EnquiryForm
+              defaultEnquiryType={defaultEnquiryType}
+              ctaLabel="Request Curated Shortlist"
+            />
+          </div>
+        </div>
+      </section>
+
       {/* Filtered Property Discovery */}
       <PropertiesPage
         lockedCategory={catConfig.category}
@@ -203,48 +283,28 @@ export function CategoryPropertyPage({ category, subCategorySlug }: CategoryProp
         </section>
       )}
 
-      {/* Category Consultation & FAQs */}
+      {/* Category FAQs & Sell Link */}
       <section className="border-t border-[#171917]/10 bg-[#ECE7DC] py-20">
-        <div className="mx-auto max-w-[1440px] px-6 lg:px-12">
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <FaqAccordion
-                items={faqs}
-                eyebrow="ADVISORY PERSPECTIVE"
-                heading={`Guidance on ${pageTitle}`}
-              />
-              <Link
-                to="/sell-your-property"
-                className="mt-8 inline-flex min-h-11 items-center gap-2 border border-[#171917] px-6 py-2.5 text-xs font-medium tracking-[0.08em] text-[#171917] hover:bg-[#171917] hover:text-[#F5F2EA]"
-              >
-                <span>Have a Property to Sell?</span>
-                <ArrowRight className="h-3.5 w-3.5 text-[#B79A69]" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="border border-[#171917]/12 bg-white p-8 lg:col-span-7 lg:p-10">
-              <p className="text-xs font-medium tracking-[0.14em] text-[#B79A69]">
-                DIRECT ENQUIRY
-              </p>
-              <h3 className="mt-2 font-serif text-3xl text-[#171917]">
-                Discuss {pageTitle} Requirements
-              </h3>
-              <p className="mt-2 text-sm text-[#5A5952]">
-                Share your preferred Delhi NCR location, space format, and indicative budget.
-              </p>
-              <div className="mt-6">
-                <EnquiryForm
-                  defaultEnquiryType={
-                    catConfig.category === 'Commercial'
-                      ? 'Commercial Property Enquiry'
-                      : catConfig.category === 'Rental'
-                        ? 'Rent a Property'
-                        : 'Buy a Property'
-                  }
-                  ctaLabel="Request Curated Shortlist"
-                />
-              </div>
-            </div>
+        <div className="mx-auto max-w-5xl px-6 lg:px-12">
+          <FaqAccordion
+            items={faqs}
+            eyebrow="ADVISORY PERSPECTIVE"
+            heading={`Guidance on ${pageTitle}`}
+          />
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            <Link
+              to="/sell-your-property"
+              className="inline-flex min-h-11 items-center gap-2 border border-[#171917] px-6 py-2.5 text-xs font-medium tracking-[0.08em] text-[#171917] hover:bg-[#171917] hover:text-[#F5F2EA]"
+            >
+              <span>Have a Property to Sell?</span>
+              <ArrowRight className="h-3.5 w-3.5 text-[#B79A69]" aria-hidden="true" />
+            </Link>
+            <a
+              href="#category-enquiry"
+              className="text-xs font-medium text-[#5A5952] underline underline-offset-4 hover:text-[#171917]"
+            >
+              Return to {pageTitle} Enquiry Form
+            </a>
           </div>
         </div>
       </section>

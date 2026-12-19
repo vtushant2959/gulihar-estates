@@ -13,6 +13,7 @@ import {
   where,
   type DocumentData,
 } from 'firebase/firestore';
+import { buildAdminApiHeaders, buildApiUrl } from '../lib/api';
 import { db } from '../lib/firebase';
 import {
   COLLECTIONS,
@@ -27,8 +28,10 @@ import type {
   AdminAccountStatus,
   AdminRole,
   AdminUser,
+  EmailLogRecord,
   Lead,
   LeadActivity,
+  LeadPriority,
   LeadStatus,
 } from '../types';
 import { sanitizePlainText } from '../utils/rbac';
@@ -54,10 +57,34 @@ function mapLeadDoc(
     budget: String(data.budget || ''),
     message: String(data.message || ''),
     source: data.source ? String(data.source) : undefined,
+    leadSourceChannel: data.leadSourceChannel ? String(data.leadSourceChannel) : undefined,
+    preferredContactMethod: data.preferredContactMethod
+      ? String(data.preferredContactMethod)
+      : undefined,
+    preferredContactTime: data.preferredContactTime
+      ? String(data.preferredContactTime)
+      : undefined,
+    timeline: data.timeline ? String(data.timeline) : undefined,
+    referencedPropertyIds: Array.isArray(data.referencedPropertyIds)
+      ? data.referencedPropertyIds.map(String)
+      : undefined,
+    aiSummary: data.aiSummary ? String(data.aiSummary) : undefined,
+    siteVisitDetails:
+      data.siteVisitDetails && typeof data.siteVisitDetails === 'object'
+        ? data.siteVisitDetails
+        : undefined,
     sellDetails: data.sellDetails || undefined,
     status: (data.status as LeadStatus) || 'New',
+    priority: (data.priority as LeadPriority) || 'Normal',
     assignedTo: String(data.assignedTo || 'Unassigned'),
     followUpDate: data.followUpDate ? String(data.followUpDate) : undefined,
+    attribution:
+      data.attribution && typeof data.attribution === 'object' ? data.attribution : undefined,
+    consent: data.consent && typeof data.consent === 'object' ? data.consent : undefined,
+    emailNotification:
+      data.emailNotification && typeof data.emailNotification === 'object'
+        ? data.emailNotification
+        : undefined,
     notes: Array.isArray(data.notes) ? data.notes.map(String) : [],
     createdAt: toIsoString(data.createdAt),
     updatedAt: toIsoString(data.updatedAt),
@@ -223,7 +250,7 @@ export async function fetchLeadActivitiesAdmin(leadId: string): Promise<LeadActi
 
 export async function updateLeadAdmin(
   lead: Lead,
-  updates: Partial<Pick<Lead, 'status' | 'assignedTo' | 'followUpDate' | 'notes'>>,
+  updates: Partial<Pick<Lead, 'status' | 'priority' | 'assignedTo' | 'followUpDate' | 'notes'>>,
   actor: AdminUser
 ): Promise<void> {
   const targetCol =
@@ -245,6 +272,15 @@ export async function updateLeadAdmin(
         leadCollection: targetCol,
         action: 'STATUS_CHANGED',
         summary: `Status changed from "${lead.status}" to "${updates.status}".`,
+        actor,
+      });
+    }
+    if (updates.priority && updates.priority !== (lead.priority || 'Normal')) {
+      await logLeadActivityAdmin({
+        leadId: lead.id,
+        leadCollection: targetCol,
+        action: 'STATUS_CHANGED',
+        summary: `Priority updated from "${lead.priority || 'Normal'}" to "${updates.priority}".`,
         actor,
       });
     }
@@ -358,5 +394,123 @@ export async function saveAdminUserRecord(params: {
     await setDoc(doc(db, COLLECTIONS.admins, uid), payload, { merge: true });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.admins}/${uid}`);
+  }
+}
+
+// ============================================================================
+// ADMIN EMAIL NOTIFICATIONS & SMTP LOGS (/api/admin/notifications)
+// ============================================================================
+
+export interface AdminSmtpSummary {
+  configured: boolean;
+  host: string;
+  port: number;
+  secure: boolean;
+  fromEmail: string;
+  notificationEmail: string;
+}
+
+export async function fetchEmailNotificationsAdmin(): Promise<{
+  ok: boolean;
+  smtp?: AdminSmtpSummary;
+  logs: EmailLogRecord[];
+  error?: string;
+}> {
+  try {
+    const headers = await buildAdminApiHeaders();
+    const res = await fetch(buildApiUrl('/api/admin/notifications'), {
+      method: 'GET',
+      headers,
+    });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      smtp?: AdminSmtpSummary;
+      logs?: EmailLogRecord[];
+      error?: string;
+    };
+    if (!res.ok || !data.ok) {
+      return {
+        ok: false,
+        logs: [],
+        error: data.error || 'Unable to load email notification status.',
+      };
+    }
+    return {
+      ok: true,
+      smtp: data.smtp,
+      logs: Array.isArray(data.logs) ? data.logs : [],
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      logs: [],
+      error: err instanceof Error ? err.message : 'Unable to reach notification service.',
+    };
+  }
+}
+
+export async function dispatchAdminTestEmail(): Promise<{
+  ok: boolean;
+  recipientEmail?: string;
+  messageId?: string;
+  error?: string;
+}> {
+  try {
+    const headers = await buildAdminApiHeaders();
+    const res = await fetch(buildApiUrl('/api/admin/notifications'), {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ action: 'test' }),
+    });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      recipientEmail?: string;
+      messageId?: string;
+      error?: string;
+    };
+    return {
+      ok: Boolean(res.ok && data.ok),
+      recipientEmail: data.recipientEmail,
+      messageId: data.messageId,
+      error: data.error,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to dispatch test email.',
+    };
+  }
+}
+
+export async function retryLeadEmailNotification(
+  leadId: string,
+  leadCollection: 'enquiries' | 'sellPropertyLeads'
+): Promise<{
+  ok: boolean;
+  overallStatus?: string;
+  error?: string;
+}> {
+  try {
+    const headers = await buildAdminApiHeaders();
+    const res = await fetch(buildApiUrl('/api/admin/notifications'), {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ action: 'retry', leadId, leadCollection }),
+    });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      overallStatus?: string;
+      error?: string;
+    };
+    return {
+      ok: Boolean(res.ok && data.ok),
+      overallStatus: data.overallStatus,
+      error: data.error,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Unable to retry email notification.',
+    };
   }
 }

@@ -2,12 +2,41 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import type { SeoComboLandingConfig } from '../../data/seedTaxonomy';
+import type { EnquiryType, PropertyCategory } from '../../types';
 import { usePageSeo } from '../../hooks/usePageSeo';
 import { PRODUCTION_SITE_URL } from '../../services/seoService';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { ArchitecturalImage } from '../../components/common/ArchitecturalImage';
 import { EnquiryForm } from '../../components/forms/EnquiryForm';
 import { PropertiesPage } from './PropertiesPage';
+
+function mapComboEnquiryType(category?: PropertyCategory): EnquiryType {
+  switch (category) {
+    case 'Commercial':
+      return 'Commercial Property Enquiry';
+    case 'Industrial':
+      return 'Industrial Property Enquiry';
+    case 'Rental':
+      return 'Rent a Property';
+    case 'Agricultural Land':
+      return 'Agricultural Land Enquiry';
+    default:
+      return 'Buy a Property';
+  }
+}
+
+function mapComboDefaultLocation(locationSlug?: string): string {
+  switch (locationSlug) {
+    case 'faridabad':
+      return 'Faridabad';
+    case 'noida':
+      return 'Noida';
+    case 'delhi':
+      return 'Delhi';
+    default:
+      return '';
+  }
+}
 
 export function SeoComboLandingPage({ config }: { config: SeoComboLandingConfig }) {
   const structuredData = useMemo(
@@ -42,6 +71,9 @@ export function SeoComboLandingPage({ config }: { config: SeoComboLandingConfig 
     ogImage: config.heroImage,
     structuredData,
   });
+
+  const defaultEnquiryType = mapComboEnquiryType(config.category);
+  const defaultLocation = mapComboDefaultLocation(config.locationSlug);
 
   return (
     <div className="bg-[#F5F2EA]">
@@ -78,6 +110,33 @@ export function SeoComboLandingPage({ config }: { config: SeoComboLandingConfig 
             { label: config.h1 },
           ]}
         />
+
+        {/* Enquiry-First Direct Advisory Card */}
+        <section
+          aria-label={`Enquire for ${config.h1}`}
+          className="mt-6 grid grid-cols-1 gap-8 border border-[#171917]/12 bg-white p-7 lg:grid-cols-12 lg:p-10"
+        >
+          <div className="lg:col-span-5">
+            <p className="text-xs font-medium tracking-[0.16em] text-[#B79A69]">
+              ENQUIRY-FIRST BRIEFING
+            </p>
+            <h2 className="mt-2 font-serif text-3xl text-[#171917]">
+              Speak With Our Advisory Team
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#5A5952]">
+              Request live market options and private mandates tailored to your{' '}
+              {config.h1.toLowerCase()} requirements directly from Sunil Gulihar and Satvik Gulihar.
+            </p>
+          </div>
+          <div className="lg:col-span-7">
+            <EnquiryForm
+              mode={config.category === 'Agricultural Land' ? 'agricultural' : 'general'}
+              defaultEnquiryType={defaultEnquiryType}
+              defaultLocation={defaultLocation}
+              ctaLabel="Request Property Consultation"
+            />
+          </div>
+        </section>
       </div>
 
       <PropertiesPage
@@ -90,41 +149,26 @@ export function SeoComboLandingPage({ config }: { config: SeoComboLandingConfig 
         skipSeo
       />
 
-      {/* Internal Cross-Links & Consultation */}
-      <section className="border-t border-[#171917]/12 bg-[#ECE7DC] py-20">
-        <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-12 px-6 lg:grid-cols-12 lg:px-12">
-          <div className="lg:col-span-5">
-            <p className="text-xs font-medium tracking-[0.16em] text-[#B79A69]">
-              RELATED GUIDES &amp; COLLECTIONS
-            </p>
-            <h2 className="mt-2 font-serif text-3xl text-[#171917]">Continue Exploring</h2>
-            <ul className="mt-6 divide-y divide-[#171917]/12 border-y border-[#171917]/12">
-              {config.relatedLinks.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    to={link.href}
-                    className="flex items-center justify-between py-4 text-sm font-medium text-[#171917] transition-colors hover:text-[#B79A69]"
-                  >
-                    <span>{link.label}</span>
-                    <ArrowUpRight className="h-4 w-4 text-[#B79A69]" aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="border border-[#171917]/12 bg-white p-8 lg:col-span-7">
-            <h2 className="font-serif text-3xl text-[#171917]">Speak With Our Advisory Team</h2>
-            <p className="mt-2 text-sm text-[#5A5952]">
-              Request live market options tailored to your {config.h1.toLowerCase()} requirements.
-            </p>
-            <div className="mt-6">
-              <EnquiryForm
-                mode={config.category === 'Agricultural Land' ? 'agricultural' : 'general'}
-                ctaLabel="Request Property Consultation"
-              />
-            </div>
-          </div>
+      {/* Internal Cross-Links */}
+      <section className="border-t border-[#171917]/12 bg-[#ECE7DC] py-16">
+        <div className="mx-auto max-w-4xl px-6 lg:px-12">
+          <p className="text-xs font-medium tracking-[0.16em] text-[#B79A69]">
+            RELATED GUIDES &amp; COLLECTIONS
+          </p>
+          <h2 className="mt-2 font-serif text-3xl text-[#171917]">Continue Exploring</h2>
+          <ul className="mt-6 divide-y divide-[#171917]/12 border-y border-[#171917]/12">
+            {config.relatedLinks.map((link) => (
+              <li key={link.href}>
+                <Link
+                  to={link.href}
+                  className="flex items-center justify-between py-4 text-sm font-medium text-[#171917] transition-colors hover:text-[#B79A69]"
+                >
+                  <span>{link.label}</span>
+                  <ArrowUpRight className="h-4 w-4 text-[#B79A69]" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
     </div>

@@ -8,7 +8,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { auth, db } from './firebase';
+import { auth, db, firebaseConfig } from './firebase';
 import { COLLECTIONS, nowServerTimestamp, toIsoString } from './firestore';
 import type { AdminAccountStatus, AdminRole, AdminUser } from '../types';
 
@@ -26,6 +26,72 @@ function normalizeStatus(value: unknown): AdminAccountStatus {
     return value;
   }
   return 'disabled';
+}
+
+function isDevEnvironment(): boolean {
+  const env = (import.meta as { env?: { DEV?: boolean } }).env;
+  return Boolean(env?.DEV);
+}
+
+interface AdminAuthDiagnostic {
+  stage: string;
+  projectId: string;
+  uid: string;
+  forceRefreshToken: boolean;
+  emailVerified?: boolean;
+  claimRole?: AdminRole | null;
+  claimAdmin?: boolean;
+  adminDocPath: string;
+  adminDocExists?: boolean;
+  docRole?: AdminRole | null;
+  docStatus?: AdminAccountStatus;
+  resolvedRole?: AdminRole | null;
+  errorCode?: string;
+}
+
+/**
+ * Temporary development-only diagnostic logger for admin authorization troubleshooting.
+ * Never logs passwords, ID tokens, raw JWT payloads, or private user fields.
+ */
+function logDevAuthDiagnostic(info: AdminAuthDiagnostic): void {
+  if (!isDevEnvironment()) return;
+  console.info('[AdminAuth Diagnostic]', info);
+}
+
+export function classifyAdminVerificationError(params: {
+  errorCode?: string;
+  errorMessage: string;
+  claimRole: AdminRole | null;
+  claimAdmin: boolean;
+  projectId: string;
+}): Pick<AuthVerificationResult, 'reason' | 'message'> {
+  const lowerCode = (params.errorCode || '').toLowerCase();
+  const lowerMsg = params.errorMessage.toLowerCase();
+  const isPermission =
+    lowerCode === 'permission-denied' ||
+    lowerCode === 'firestore/permission-denied' ||
+    lowerMsg.includes('permission') ||
+    lowerMsg.includes('insufficient');
+
+  if (!isPermission) {
+    return {
+      reason: 'network_error',
+      message:
+        'Unable to verify administrator privileges right now. Please check your connection and try again.',
+    };
+  }
+
+  if (params.claimRole && params.claimAdmin) {
+    return {
+      reason: 'not_authorized',
+      message: `Your account is authenticated with ${params.claimRole} custom claims, but Firestore denied reading your admins profile on project ${params.projectId}. Verify that firestore.rules is deployed to ${params.projectId} and try again.`,
+    };
+  }
+
+  return {
+    reason: 'not_authorized',
+    message: 'Your account does not have permission to access the Gulihar Estates Management Console.',
+  };
 }
 
 export interface AuthVerificationResult {
@@ -56,14 +122,33 @@ export async function verifyAdminAccount(
     return { user: null, reason: 'unauthenticated' };
   }
 
+  const projectId = firebaseConfig.projectId || 'gulihar-estates';
+  const adminDocPath = `${COLLECTIONS.admins}/${firebaseUser.uid}`;
+  let claimRole: AdminRole | null = null;
+  let claimAdmin = false;
+  let currentStage = 'getIdTokenResult';
+
   try {
     const tokenResult = await firebaseUser.getIdTokenResult(forceRefreshToken);
-    const claimRole = normalizeRole(tokenResult.claims.role);
+    claimRole = normalizeRole(tokenResult.claims.role);
+    claimAdmin = tokenResult.claims.admin === true;
 
+    currentStage = 'firestore_admin_doc_get';
     const adminRef = doc(db, COLLECTIONS.admins, firebaseUser.uid);
     const snap = await getDoc(adminRef);
 
     if (!snap.exists()) {
+      logDevAuthDiagnostic({
+        stage: 'admin_doc_missing',
+        projectId,
+        uid: firebaseUser.uid,
+        forceRefreshToken,
+        emailVerified: firebaseUser.emailVerified,
+        claimRole,
+        claimAdmin,
+        adminDocPath,
+        adminDocExists: false,
+      });
       return {
         user: null,
         reason: 'not_authorized',
@@ -80,6 +165,20 @@ export async function verifyAdminAccount(
     const status = normalizeStatus(data.status);
 
     if (!resolvedRole) {
+      logDevAuthDiagnostic({
+        stage: 'invalid_role',
+        projectId,
+        uid: firebaseUser.uid,
+        forceRefreshToken,
+        emailVerified: firebaseUser.emailVerified,
+        claimRole,
+        claimAdmin,
+        adminDocPath,
+        adminDocExists: true,
+        docRole,
+        docStatus: status,
+        resolvedRole,
+      });
       return {
         user: null,
         reason: 'not_authorized',
@@ -88,12 +187,41 @@ export async function verifyAdminAccount(
     }
 
     if (status !== 'active') {
+      logDevAuthDiagnostic({
+        stage: 'inactive_status',
+        projectId,
+        uid: firebaseUser.uid,
+        forceRefreshToken,
+        emailVerified: firebaseUser.emailVerified,
+        claimRole,
+        claimAdmin,
+        adminDocPath,
+        adminDocExists: true,
+        docRole,
+        docStatus: status,
+        resolvedRole,
+      });
       return {
         user: null,
         reason: 'account_disabled',
         message: 'This administrator account is currently disabled or pending activation.',
       };
     }
+
+    logDevAuthDiagnostic({
+      stage: 'authorized',
+      projectId,
+      uid: firebaseUser.uid,
+      forceRefreshToken,
+      emailVerified: firebaseUser.emailVerified,
+      claimRole,
+      claimAdmin,
+      adminDocPath,
+      adminDocExists: true,
+      docRole,
+      docStatus: status,
+      resolvedRole,
+    });
 
     const adminUser: AdminUser = {
       uid: firebaseUser.uid,
@@ -113,14 +241,32 @@ export async function verifyAdminAccount(
 
     return { user: adminUser };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    const isPermission = msg.toLowerCase().includes('permission');
+    const errorCode = (err as { code?: string })?.code ?? '';
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    logDevAuthDiagnostic({
+      stage: currentStage,
+      projectId,
+      uid: firebaseUser.uid,
+      forceRefreshToken,
+      emailVerified: firebaseUser.emailVerified,
+      claimRole,
+      claimAdmin,
+      adminDocPath,
+      errorCode: errorCode || 'unknown',
+    });
+
+    const classified = classifyAdminVerificationError({
+      errorCode,
+      errorMessage,
+      claimRole,
+      claimAdmin,
+      projectId,
+    });
+
     return {
       user: null,
-      reason: isPermission ? 'not_authorized' : 'network_error',
-      message: isPermission
-        ? 'Your account does not have permission to access the Gulihar Estates Management Console.'
-        : 'Unable to verify administrator privileges right now. Please check your connection and try again.',
+      reason: classified.reason,
+      message: classified.message,
     };
   }
 }

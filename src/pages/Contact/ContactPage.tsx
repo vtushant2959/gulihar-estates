@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { MapPin, MessageCircle, Phone } from 'lucide-react';
 import { useEstate } from '../../context/EstateContext';
 import { usePageSeo } from '../../hooks/usePageSeo';
@@ -9,12 +11,26 @@ import { EnquiryForm } from '../../components/forms/EnquiryForm';
 
 export function ContactPage() {
   const { siteContent } = useEstate();
+  const { hash } = useLocation();
+  const formContainerRef = useRef<HTMLDivElement | null>(null);
 
   usePageSeo({
     title: 'Contact Gulihar Estates | Speak With Our Advisors',
     description:
       'Connect with Sunil Gulihar and Satvik Gulihar at Gulihar Estates via phone (+91 9220123800), WhatsApp, or private enquiry.',
   });
+
+  useEffect(() => {
+    if (hash !== '#enquiry-form') return;
+    const timer = window.setTimeout(() => {
+      const container = formContainerRef.current;
+      if (!container) return;
+      container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const firstInput = container.querySelector<HTMLInputElement>('input[type="text"]');
+      firstInput?.focus({ preventScroll: true });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [hash]);
 
   const whatsappUrl = buildWhatsAppUrl(
     siteContent.whatsappNumber,
@@ -46,7 +62,7 @@ export function ContactPage() {
                 <p className="text-xs tracking-[0.12em] text-[#7A7870]">PHONE</p>
                 <a
                   href={siteContent.phoneHref}
-                  onClick={() => trackEvent('phone_clicked', { placement: 'contact_page' })}
+                  onClick={() => trackEvent('phone_click', { placement: 'contact_page' })}
                   className="mt-1.5 inline-flex items-center gap-2.5 font-serif text-2xl text-[#171917] hover:text-[#343A31] tabular-nums"
                 >
                   <Phone className="h-5 w-5 text-[#B79A69]" aria-hidden="true" />
@@ -60,7 +76,7 @@ export function ContactPage() {
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackEvent('whatsapp_clicked', { placement: 'contact_page' })}
+                  onClick={() => trackEvent('whatsapp_click', { placement: 'contact_page' })}
                   className="mt-1.5 inline-flex items-center gap-2.5 font-serif text-2xl text-[#171917] hover:text-[#343A31]"
                 >
                   <MessageCircle className="h-5 w-5 text-[#B79A69]" aria-hidden="true" />
@@ -88,7 +104,11 @@ export function ContactPage() {
             </div>
           </div>
 
-          <div className="border border-[#171917]/12 bg-white p-8 lg:col-span-7 lg:p-12">
+          <div
+            id="enquiry-form"
+            ref={formContainerRef}
+            className="scroll-mt-28 border border-[#171917]/12 bg-white p-8 lg:col-span-7 lg:p-12"
+          >
             <h2 className="font-serif text-3xl text-[#171917]">Start a Conversation</h2>
             <p className="mt-2 text-sm text-[#5A5952]">
               Complete the enquiry form below and we will respond promptly.

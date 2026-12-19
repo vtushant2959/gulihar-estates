@@ -1,4 +1,4 @@
-﻿{
+{
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
@@ -25,12 +25,84 @@
   "hosting": {
     "site": "gulihar-estates",
     "public": "dist",
+    "cleanUrls": true,
+    "trailingSlash": false,
     "ignore": [
       "firebase.json",
+      "sitemap.xml",
       "**/.*",
       "**/node_modules/**"
     ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "Strict-Transport-Security",
+            "value": "max-age=63072000; includeSubDomains; preload"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "X-Frame-Options",
+            "value": "SAMEORIGIN"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          },
+          {
+            "key": "Permissions-Policy",
+            "value": "camera=(), microphone=(), geolocation=(self)"
+          },
+          {
+            "key": "Content-Security-Policy",
+            "value": "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://www.google.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://firebasestorage.googleapis.com https://storage.googleapis.com https://*.googleusercontent.com https://www.google-analytics.com; media-src 'self' blob: https://firebasestorage.googleapis.com https://storage.googleapis.com https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://*.run.app https://firebasestorage.googleapis.com https://storage.googleapis.com https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://*.google-analytics.com; frame-src 'self' blob: https://www.google.com https://gulihar-estates.firebaseapp.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self';"
+          }
+        ]
+      },
+      {
+        "source": "/assets/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=31536000, immutable"
+          }
+        ]
+      },
+      {
+        "source": "/images/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=31536000, immutable"
+          }
+        ]
+      },
+      {
+        "source": "/admin**",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow, noarchive"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-store"
+          }
+        ]
+      }
+    ],
     "rewrites": [
+      {
+        "source": "/sitemap.xml",
+        "function": {
+          "functionId": "dynamicSitemap",
+          "region": "asia-south1"
+        }
+      },
       {
         "source": "/api/enquiries",
         "function": {
@@ -46,9 +118,9 @@
         }
       },
       {
-        "source": "/api/admin/roles",
+        "source": "/api/properties/search",
         "function": {
-          "functionId": "manageAdminRole",
+          "functionId": "searchPropertiesApi",
           "region": "asia-south1"
         }
       },
@@ -56,6 +128,13 @@
         "source": "/api/admin/private-document",
         "function": {
           "functionId": "getPrivateDocumentUrl",
+          "region": "asia-south1"
+        }
+      },
+      {
+        "source": "/api/admin/roles",
+        "function": {
+          "functionId": "manageAdminRole",
           "region": "asia-south1"
         }
       },

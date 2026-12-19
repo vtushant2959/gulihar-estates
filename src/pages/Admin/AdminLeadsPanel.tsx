@@ -10,40 +10,58 @@ import {
   Image as ImageIcon,
   Loader2,
   Lock,
+  Mail,
   MessageSquarePlus,
   Phone,
+  RefreshCw,
   Search,
   Trash2,
   X,
 } from 'lucide-react';
 import { useEstate } from '../../context/EstateContext';
 import { fetchPrivateStorageBlob } from '../../lib/storage';
-import { fetchLeadActivitiesAdmin } from '../../services/crmService';
-import type { Lead, LeadActivity, LeadStatus, PrivateDocumentAsset } from '../../types';
-import { buildSafeCsv } from '../../utils/csv';
+import {
+  fetchLeadActivitiesAdmin,
+  retryLeadEmailNotification,
+} from '../../services/crmService';
+import type {
+  Lead,
+  LeadActivity,
+  LeadPriority,
+  LeadStatus,
+  PrivateDocumentAsset,
+} from '../../types';
+import { leadsToCsv } from '../../utils/propertyFilters';
 
 const STATUS_OPTIONS: LeadStatus[] = [
   'New',
   'Contacted',
   'Qualified',
+  'Follow-up Required',
   'Site Visit Scheduled',
   'Negotiation',
   'Converted',
+  'Closed',
   'Lost',
 ];
+
+const PRIORITY_OPTIONS: LeadPriority[] = ['Urgent', 'High', 'Normal', 'Low'];
 
 const ASSIGNEE_OPTIONS = ['Unassigned', 'Sunil Gulihar', 'Satvik Gulihar', 'Advisory Desk'];
 
 export function AdminLeadsPanel() {
-  const { leads, leadsLoading, leadsError, updateLead, addLeadNote, deleteLead } = useEstate();
+  const { leads, leadsLoading, leadsError, updateLead, addLeadNote, deleteLead, refreshAdminData } =
+    useEstate();
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [typeFilter, setTypeFilter] = useState<string>('All');
+  const [priorityFilter, setPriorityFilter] = useState<string>('All');
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
 
   const [noteInput, setNoteInput] = useState('');
   const [saving, setSaving] = useState(false);
+  const [retryingEmail, setRetryingEmail] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const [activities, setActivities] = useState<LeadActivity[]>([]);
@@ -57,11 +75,40 @@ export function AdminLeadsPanel() {
   const [docLoadingPath, setDocLoadingPath] = useState<string | null>(null);
   const [confirmDeleteLead, setConfirmDeleteLead] = useState<Lead | null>(null);
 
+  const contactCounts = useMemo(() => {
+    const phones = new Map<string, number>();
+    const emails = new Map<string, number>();
+    for (const lead of leads) {
+      const pKey = lead.phone.replace(/\D/g, '').slice(-10);
+      if (pKey.length >= 10) phones.set(pKey, (phones.get(pKey) || 0) + 1);
+      const eKey = lead.email.trim().toLowerCase();
+      if (eKey) emails.set(eKey, (emails.get(eKey) || 0) + 1);
+    }
+    return { phones, emails };
+  }, [leads]);
+
+  const getDuplicateCount = (lead: Lead): number => {
+    const pKey = lead.phone.replace(/\D/g, '').slice(-10);
+    const eKey = lead.email.trim().toLowerCase();
+    return Math.max(
+      pKey ? contactCounts.phones.get(pKey) || 1 : 1,
+      eKey ? contactCounts.emails.get(eKey) || 1 : 1
+    );
+  };
+
   const filteredLeads = useMemo(() => {
     return leads.filter((l) => {
       if (statusFilter !== 'All' && l.status !== statusFilter) return false;
+      if (priorityFilter !== 'All' && (l.priority || 'Normal') !== priorityFilter) return false;
       if (typeFilter === 'SELL' && l.enquiryType !== 'SELL PROPERTY LEAD') return false;
       if (typeFilter === 'ENQUIRY' && l.enquiryType === 'SELL PROPERTY LEAD') return false;
+      if (
+        typeFilter === 'AI' &&
+        l.leadSourceChannel !== 'AI Assistant' &&
+        !(l.source || '').toLowerCase().startsWith('ai-assistant')
+      ) {
+        return false;
+      }
       if (search.trim()) {
         const q = search.toLowerCase();
         return (
@@ -74,7 +121,7 @@ export function AdminLeadsPanel() {
       }
       return true;
     });
-  }, [leads, statusFilter, typeFilter, search]);
+  }, [leads, statusFilter, priorityFilter, typeFilter, search]);
 
   const selectedLead: Lead | null = useMemo(
     () => leads.find((l) => l.id === selectedLeadId) || filteredLeads[0] || null,
@@ -89,6 +136,21 @@ export function AdminLeadsPanel() {
       }
     };
   }, [previewDoc]);
+
+  useEffect(() => {
+    if (!previewDoc && !confirmDeleteLead) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (previewDoc) {
+        URL.revokeObjectURL(previewDoc.objectUrl);
+        setPreviewDoc(null);
+      } else if (confirmDeleteLead && !saving) {
+        setConfirmDeleteLead(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewDoc, confirmDeleteLead, saving]);
 
   // Fetch activity audit timeline when selected lead changes
   useEffect(() => {
@@ -111,7 +173,7 @@ export function AdminLeadsPanel() {
   }, [selectedLead?.id, selectedLead?.updatedAt]);
 
   const handleUpdateField = async (
-    updates: Partial<Pick<Lead, 'status' | 'assignedTo' | 'followUpDate'>>
+    updates: Partial<Pick<Lead, 'status' | 'priority' | 'assignedTo' | 'followUpDate'>>
   ) => {
     if (!selectedLead) return;
     setSaving(true);
@@ -124,6 +186,29 @@ export function AdminLeadsPanel() {
       setFeedback({ type: 'ok', text: 'Lead updated and recorded in activity log.' });
       const refreshed = await fetchLeadActivitiesAdmin(selectedLead.id);
       setActivities(refreshed);
+    }
+  };
+
+  const handleRetryEmail = async (lead: Lead) => {
+    const col =
+      lead.leadCollection === 'sellPropertyLeads' || lead.enquiryType === 'SELL PROPERTY LEAD'
+        ? 'sellPropertyLeads'
+        : 'enquiries';
+    setRetryingEmail(true);
+    setFeedback(null);
+    const res = await retryLeadEmailNotification(lead.id, col);
+    setRetryingEmail(false);
+    if (!res.ok) {
+      setFeedback({
+        type: 'err',
+        text: res.error || 'Email retry failed. Verify Gmail SMTP configuration on server.',
+      });
+    } else {
+      setFeedback({
+        type: 'ok',
+        text: `Notification emails re-dispatched (status: ${res.overallStatus || 'sent'}).`,
+      });
+      await refreshAdminData();
     }
   };
 
@@ -202,33 +287,7 @@ export function AdminLeadsPanel() {
   };
 
   const handleExportCsv = () => {
-    const headers = [
-      'Reference',
-      'Full Name',
-      'Phone',
-      'Email',
-      'Enquiry Type',
-      'Location',
-      'Budget',
-      'Status',
-      'Assigned To',
-      'Follow Up',
-      'Created At',
-    ];
-    const rows = filteredLeads.map((l) => [
-      l.referenceNumber || l.id,
-      l.fullName,
-      l.phone,
-      l.email,
-      l.enquiryType,
-      l.location,
-      l.budget,
-      l.status,
-      l.assignedTo,
-      l.followUpDate || '',
-      l.createdAt,
-    ]);
-    const csv = buildSafeCsv(headers, rows);
+    const csv = leadsToCsv(filteredLeads);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -289,7 +348,7 @@ export function AdminLeadsPanel() {
       )}
 
       {/* Filters */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-white border border-[#171917]/12 p-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-white border border-[#171917]/12 p-4">
         <div className="relative">
           <Search className="w-4 h-4 text-[#7A7E75] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -301,6 +360,7 @@ export function AdminLeadsPanel() {
           />
         </div>
         <select
+          aria-label="Filter by pipeline stage"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className="border border-[#171917]/15 px-3 py-2 text-sm text-[#171917] bg-white"
@@ -313,6 +373,20 @@ export function AdminLeadsPanel() {
           ))}
         </select>
         <select
+          aria-label="Filter by priority"
+          value={priorityFilter}
+          onChange={(e) => setPriorityFilter(e.target.value)}
+          className="border border-[#171917]/15 px-3 py-2 text-sm text-[#171917] bg-white"
+        >
+          <option value="All">All Priorities</option>
+          {PRIORITY_OPTIONS.map((p) => (
+            <option key={p} value={p}>
+              {p} Priority
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Filter by lead source"
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
           className="border border-[#171917]/15 px-3 py-2 text-sm text-[#171917] bg-white"
@@ -320,6 +394,7 @@ export function AdminLeadsPanel() {
           <option value="All">All Lead Sources</option>
           <option value="ENQUIRY">Buyer / Rental / General Enquiries</option>
           <option value="SELL">Sell Your Property Mandates</option>
+          <option value="AI">AI Assistant Qualified Leads</option>
         </select>
       </div>
 
@@ -344,6 +419,8 @@ export function AdminLeadsPanel() {
               const isSell =
                 lead.leadCollection === 'sellPropertyLeads' ||
                 lead.enquiryType === 'SELL PROPERTY LEAD';
+              const dupCount = getDuplicateCount(lead);
+              const prio = lead.priority || 'Normal';
               return (
                 <button
                   key={lead.id}
@@ -355,16 +432,36 @@ export function AdminLeadsPanel() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-medium text-sm text-[#171917] truncate">
-                        {lead.fullName}
-                      </p>
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium text-sm text-[#171917] truncate">
+                          {lead.fullName}
+                        </p>
+                        {dupCount > 1 && (
+                          <span className="shrink-0 font-mono text-[9px] px-1.5 py-0.5 bg-amber-100 text-amber-900">
+                            {dupCount}x
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs text-[#4A4E48] truncate">
                         {lead.phone} · {lead.location || 'Delhi NCR'}
                       </p>
                     </div>
-                    <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.16em] px-2 py-0.5 bg-[#171917]/8 text-[#171917]">
-                      {lead.status}
-                    </span>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <span className="font-mono text-[9px] uppercase tracking-[0.16em] px-2 py-0.5 bg-[#171917]/8 text-[#171917]">
+                        {lead.status}
+                      </span>
+                      {(prio === 'Urgent' || prio === 'High') && (
+                        <span
+                          className={`font-mono text-[9px] uppercase tracking-[0.12em] px-1.5 py-0.5 ${
+                            prio === 'Urgent'
+                              ? 'bg-red-100 text-red-900'
+                              : 'bg-amber-100 text-amber-900'
+                          }`}
+                        >
+                          {prio}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#7A7E75]">
                     <span
@@ -373,6 +470,9 @@ export function AdminLeadsPanel() {
                       }`}
                     >
                       {isSell ? 'SELL MANDATE' : lead.enquiryType}
+                      {(lead.leadSourceChannel === 'AI Assistant' ||
+                        (lead.source || '').toLowerCase().startsWith('ai-assistant')) &&
+                        ' · AI'}
                     </span>
                     <span>{new Date(lead.createdAt).toLocaleDateString('en-IN')}</span>
                   </div>
@@ -415,7 +515,7 @@ export function AdminLeadsPanel() {
               </div>
 
               {/* Pipeline Controls */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
                   <label className="block font-mono text-[10px] uppercase tracking-[0.18em] text-[#4A4E48] mb-1">
                     Pipeline Status
@@ -431,6 +531,26 @@ export function AdminLeadsPanel() {
                     {STATUS_OPTIONS.map((s) => (
                       <option key={s} value={s}>
                         {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.18em] text-[#4A4E48] mb-1">
+                    Priority
+                  </label>
+                  <select
+                    disabled={saving}
+                    value={selectedLead.priority || 'Normal'}
+                    onChange={(e) =>
+                      void handleUpdateField({ priority: e.target.value as LeadPriority })
+                    }
+                    className="w-full border border-[#171917]/15 bg-[#F5F2EA]/50 px-3 py-2 text-sm text-[#171917]"
+                  >
+                    {PRIORITY_OPTIONS.map((p) => (
+                      <option key={p} value={p}>
+                        {p}
                       </option>
                     ))}
                   </select>
@@ -504,6 +624,120 @@ export function AdminLeadsPanel() {
                     </p>
                   </div>
                 )}
+
+                {(selectedLead.leadSourceChannel ||
+                  selectedLead.siteVisitDetails ||
+                  selectedLead.aiSummary ||
+                  selectedLead.preferredContactMethod ||
+                  selectedLead.timeline) && (
+                  <div className="pt-3 border-t border-[#171917]/10 space-y-2 text-xs">
+                    <span className="font-mono uppercase text-[10px] text-[#8E703E] block">
+                      AI Qualification &amp; Visit Schedule Details
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#171917]">
+                      {selectedLead.leadSourceChannel && (
+                        <p>
+                          <strong>Channel:</strong> {selectedLead.leadSourceChannel}
+                        </p>
+                      )}
+                      {selectedLead.preferredContactMethod && (
+                        <p>
+                          <strong>Preferred Contact:</strong> {selectedLead.preferredContactMethod}
+                          {selectedLead.preferredContactTime
+                            ? ` (${selectedLead.preferredContactTime})`
+                            : ''}
+                        </p>
+                      )}
+                      {selectedLead.timeline && (
+                        <p>
+                          <strong>Timeline:</strong> {selectedLead.timeline}
+                        </p>
+                      )}
+                      {selectedLead.siteVisitDetails && (
+                        <p className="sm:col-span-2">
+                          <strong>Site Visit Slot:</strong>{' '}
+                          {selectedLead.siteVisitDetails.preferredDate || 'Flexible date'} ·{' '}
+                          {selectedLead.siteVisitDetails.preferredTime || 'Flexible time'} ·{' '}
+                          {selectedLead.siteVisitDetails.visitorCount || '2 Visitors'} (
+                          {selectedLead.siteVisitDetails.confirmationStatus ||
+                            'Pending Advisory Confirmation'}
+                          )
+                        </p>
+                      )}
+                    </div>
+                    {selectedLead.aiSummary && (
+                      <p className="text-[#4A4E48] bg-white border border-[#171917]/10 p-2.5">
+                        <strong className="text-[#171917]">Conversation Summary:</strong>{' '}
+                        {selectedLead.aiSummary}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Attribution, Consent & Email Notification Status */}
+                <div className="pt-3 border-t border-[#171917]/10 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <span className="font-mono uppercase text-[10px] text-[#7A7E75] block mb-1">
+                      Attribution &amp; Source
+                    </span>
+                    <p className="text-[#171917]">
+                      Source:{' '}
+                      {selectedLead.attribution?.utm_source ||
+                        selectedLead.attribution?.firstTouchSource ||
+                        selectedLead.source ||
+                        'direct'}
+                    </p>
+                    {(selectedLead.attribution?.utm_campaign ||
+                      selectedLead.attribution?.utm_medium) && (
+                      <p className="text-[#4A4E48]">
+                        Campaign: {selectedLead.attribution?.utm_campaign || 'none'} (
+                        {selectedLead.attribution?.utm_medium || 'organic'})
+                      </p>
+                    )}
+                    {selectedLead.attribution?.landingUrl && (
+                      <p className="text-[#5A5952] truncate">
+                        Landing: {selectedLead.attribution.landingUrl}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <span className="font-mono uppercase text-[10px] text-[#7A7E75] block mb-1">
+                      Consent &amp; Email Delivery
+                    </span>
+                    <p className="text-[#171917]">
+                      Privacy: {selectedLead.consent?.privacyAccepted === false ? 'Not Recorded' : 'Accepted'} ·
+                      Marketing: {selectedLead.consent?.marketingOptIn ? 'Opted In' : 'Declined'}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] px-2 py-0.5 ${
+                          selectedLead.emailNotification?.overallStatus === 'sent'
+                            ? 'bg-emerald-100 text-emerald-900'
+                            : selectedLead.emailNotification?.overallStatus === 'failed'
+                              ? 'bg-red-100 text-red-900'
+                              : 'bg-amber-100 text-amber-900'
+                        }`}
+                      >
+                        <Mail className="w-3 h-3" />
+                        Email: {selectedLead.emailNotification?.overallStatus || 'pending'}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={retryingEmail}
+                        onClick={() => void handleRetryEmail(selectedLead)}
+                        className="inline-flex items-center gap-1 border border-[#171917]/20 bg-white px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#171917] hover:bg-[#171917] hover:text-[#F5F2EA] disabled:opacity-50"
+                      >
+                        {retryingEmail ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <RefreshCw className="w-3 h-3" />
+                        )}
+                        Retry Email
+                      </button>
+                    </div>
+                  </div>
+                </div>
 
                 {selectedLead.sellDetails && (
                   <div className="pt-3 border-t border-[#171917]/10 space-y-3">
@@ -678,17 +912,25 @@ export function AdminLeadsPanel() {
 
       {/* Ephemeral Private Document Preview Modal */}
       {previewDoc && (
-        <div className="fixed inset-0 z-50 bg-[#171917]/80 flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="preview-doc-title"
+          className="fixed inset-0 z-50 bg-[#171917]/80 flex items-center justify-center p-4"
+        >
           <div className="w-full max-w-3xl bg-[#F5F2EA] border border-[#171917]/20 p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-[#171917]/10 pb-3">
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#B79A69]">
                   Confidential Owner Attachment
                 </p>
-                <p className="text-sm font-medium text-[#171917]">{previewDoc.name}</p>
+                <p id="preview-doc-title" className="text-sm font-medium text-[#171917]">
+                  {previewDoc.name}
+                </p>
               </div>
               <button
                 type="button"
+                aria-label="Close document preview"
                 onClick={() => {
                   URL.revokeObjectURL(previewDoc.objectUrl);
                   setPreviewDoc(null);

@@ -12,6 +12,7 @@ const CATEGORY_SLUG_MAP: Record<string, PropertyCategory> = {
   industrial: 'Industrial',
   'agricultural-land': 'Agricultural Land',
   land: 'Other Land & Plots',
+  rental: 'Rental',
   rentals: 'Rental',
 };
 

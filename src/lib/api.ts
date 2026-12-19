@@ -1,16 +1,15 @@
 import { getToken as getAppCheckToken } from 'firebase/app-check';
+import { frontendEnv } from './env';
 import { appCheck, auth } from './firebase';
 
-const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
-
 /**
- * Resolves a backend Cloud Functions API endpoint.
- * Defaults to same-origin Firebase Hosting rewrites (`/api/...`),
- * with optional `VITE_API_BASE_URL` override for staging or emulator environments.
+ * Resolves a backend API endpoint.
+ * Defaults to same-origin Vercel serverless endpoints (`/api/...`),
+ * with optional `VITE_API_BASE_URL` override for staging environments.
  */
 export function buildApiUrl(path: string): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const base = (env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+  const base = frontendEnv.apiBaseUrl;
   return base ? `${base}${normalizedPath}` : normalizedPath;
 }
 

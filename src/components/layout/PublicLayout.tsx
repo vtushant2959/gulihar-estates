@@ -1,14 +1,21 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion } from 'motion/react';
 import { MessageCircle, Phone } from 'lucide-react';
 import { useEstate } from '../../context/EstateContext';
+import { initializeMarketingIntegrations, trackEvent } from '../../lib/analytics';
 import { buildWhatsAppUrl } from '../../utils/propertyFilters';
 import { Header } from '../navigation/Header';
 import { Footer } from '../footer/Footer';
 import { ScrollProgressBar } from '../animations/Reveal';
+import { CookieConsentBanner } from '../common/CookieConsentBanner';
+import { GuliharAIWidget } from '../ai/GuliharAIWidget';
 
 export function PublicLayout({ children }: { children: React.ReactNode }) {
-  const { siteContent } = useEstate();
+  const { siteContent, siteSettings } = useEstate();
+
+  useEffect(() => {
+    initializeMarketingIntegrations(siteSettings);
+  }, [siteSettings]);
 
   const whatsappUrl = buildWhatsAppUrl(
     siteContent.whatsappNumber,
@@ -39,11 +46,14 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
       </motion.main>
 
       <Footer />
+      <CookieConsentBanner />
+      <GuliharAIWidget />
 
       {/* Compact Floating Advisory Actions (keeps mobile sticky height <= 15%) */}
-      <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2.5">
+      <div className="fixed bottom-5 right-4 sm:right-5 z-40 flex items-center gap-2.5">
         <a
           href={siteContent.phoneHref}
+          onClick={() => trackEvent('phone_click', { placement: 'floating_bar' })}
           aria-label={`Call ${siteContent.brandName} at ${siteContent.phoneDisplay}`}
           className="flex h-12 w-12 items-center justify-center border border-[#F5F2EA]/20 bg-[#171917] text-[#F5F2EA] shadow-md transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#343A31] md:hidden"
         >
@@ -53,6 +63,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => trackEvent('whatsapp_click', { placement: 'floating_bar' })}
           aria-label="Message Gulihar Estates on WhatsApp"
           className="flex h-12 items-center gap-2 border border-[#171917]/15 bg-[#171917] px-4 text-xs font-medium tracking-wide text-[#F5F2EA] shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#343A31]"
         >

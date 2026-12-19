@@ -168,6 +168,7 @@ export interface ValidationErrors {
   phone?: string;
   email?: string;
   location?: string;
+  privacyAccepted?: string;
   message?: string;
 }
 
@@ -177,6 +178,8 @@ export function validateEnquiryInput(input: {
   email: string;
   location?: string;
   requireLocation?: boolean;
+  privacyAccepted?: boolean;
+  requirePrivacyConsent?: boolean;
 }): ValidationErrors {
   const errors: ValidationErrors = {};
 
@@ -197,6 +200,10 @@ export function validateEnquiryInput(input: {
 
   if (input.requireLocation && (!input.location || input.location.trim().length < 2)) {
     errors.location = 'Please specify the property location.';
+  }
+
+  if (input.requirePrivacyConsent && !input.privacyAccepted) {
+    errors.privacyAccepted = 'Please accept the Privacy Policy before submitting.';
   }
 
   return errors;
@@ -315,9 +322,12 @@ export function leadsToCsv(leads: Lead[]): string {
     'Property Category / Type',
     'Location',
     'Budget / Expected Price',
+    'Priority',
     'Status',
     'Assigned To',
     'Follow-up Date',
+    'Source / UTM',
+    'Email Delivery',
     'Message',
     'Notes',
   ];
@@ -336,9 +346,12 @@ export function leadsToCsv(leads: Lead[]): string {
         : (lead.propertyType ?? ''),
       lead.location,
       lead.budget,
+      lead.priority ?? 'Normal',
       lead.status,
       lead.assignedTo,
       lead.followUpDate ?? '',
+      lead.attribution?.utm_source || lead.source || 'direct',
+      lead.emailNotification?.overallStatus ?? 'pending',
       lead.message,
       lead.notes.join(' | '),
     ]

@@ -85,7 +85,7 @@ export function HomePage() {
     title: 'Gulihar Estates: Spaces That Define Living | Delhi NCR Real Estate',
     description:
       'From thoughtfully selected homes to commercial spaces and strategic land opportunities, discover real estate possibilities across Faridabad, Noida, Delhi, and Delhi NCR with Gulihar Estates.',
-    ogImage: BRAND_ASSETS.originalCard,
+    ogImage: BRAND_ASSETS.ogCard,
   });
 
   const activeLocations = useMemo(() => locations.filter((l) => l.enabled), [locations]);
@@ -247,10 +247,16 @@ export function HomePage() {
                       <span>{siteContent.heroSecondaryCtaLabel || 'Sell Your Property'}</span>
                     </Link>
                     <Link
-                      to="/contact"
+                      to="/contact#enquiry-form"
+                      onClick={() =>
+                        trackEvent('hero_cta_clicked', {
+                          label: 'Enquire With Us',
+                          target: '/contact#enquiry-form',
+                        })
+                      }
                       className="inline-flex min-h-12 items-center gap-3 border border-[#F5F2EA]/45 px-7 py-3.5 text-xs font-medium tracking-[0.1em] text-[#F5F2EA] transition-colors hover:border-[#F5F2EA] hover:bg-[#F5F2EA]/10"
                     >
-                      <span>Speak With Our Experts</span>
+                      <span>Enquire With Us</span>
                     </Link>
                   </div>
                 </div>
@@ -1385,6 +1391,7 @@ export function HomePage() {
         return (
           <section
             key="finalEnquiry"
+            id="final-enquiry"
             className="bg-[#171917] py-24 text-[#F5F2EA] lg:py-32"
           >
             <div className="mx-auto max-w-[1440px] px-6 lg:px-12">
@@ -1408,7 +1415,7 @@ export function HomePage() {
                         Phone &amp; WhatsApp:{' '}
                         <a
                           href={siteContent.phoneHref}
-                          onClick={() => trackEvent('phone_clicked', { placement: 'home_enquiry' })}
+                          onClick={() => trackEvent('phone_click', { placement: 'home_enquiry' })}
                           className="text-[#B79A69] underline underline-offset-4 tabular-nums"
                         >
                           {siteContent.phoneDisplay}

@@ -5,16 +5,42 @@ export type AdminModule =
   | 'properties'
   | 'taxonomy'
   | 'leads'
+  | 'notifications'
   | 'content'
   | 'blog'
   | 'seo'
+  | 'marketing'
+  | 'ai'
   | 'admins';
 
 const ROLE_MODULE_MATRIX: Record<AdminRole, AdminModule[]> = {
-  SUPER_ADMIN: ['overview', 'properties', 'taxonomy', 'leads', 'content', 'blog', 'seo', 'admins'],
-  ADMIN: ['overview', 'properties', 'taxonomy', 'leads', 'content', 'blog', 'seo'],
-  CONTENT_MANAGER: ['overview', 'content', 'blog', 'seo'],
-  SALES_MANAGER: ['overview', 'leads'],
+  SUPER_ADMIN: [
+    'overview',
+    'properties',
+    'taxonomy',
+    'leads',
+    'notifications',
+    'content',
+    'blog',
+    'seo',
+    'marketing',
+    'ai',
+    'admins',
+  ],
+  ADMIN: [
+    'overview',
+    'properties',
+    'taxonomy',
+    'leads',
+    'notifications',
+    'content',
+    'blog',
+    'seo',
+    'marketing',
+    'ai',
+  ],
+  CONTENT_MANAGER: ['overview', 'content', 'blog', 'seo', 'ai'],
+  SALES_MANAGER: ['overview', 'leads', 'notifications', 'ai'],
 };
 
 export function canAccessModule(role: AdminRole | undefined | null, module: AdminModule): boolean {
@@ -35,6 +61,14 @@ export function canManageLeads(role: AdminRole | undefined | null): boolean {
 }
 
 export function canManageContentAndSeo(role: AdminRole | undefined | null): boolean {
+  return role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'CONTENT_MANAGER';
+}
+
+export function canConfigureAiLimits(role: AdminRole | undefined | null): boolean {
+  return role === 'SUPER_ADMIN';
+}
+
+export function canEditAiKnowledge(role: AdminRole | undefined | null): boolean {
   return role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'CONTENT_MANAGER';
 }
 

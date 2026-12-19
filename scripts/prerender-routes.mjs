@@ -10,7 +10,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SITE_URL = (process.env.VITE_SITE_URL || 'https://guliharestates.in').replace(/\/+$/, '');
+const SITE_URL = (
+  (process.env.VITE_SITE_URL || '').trim() || 'https://www.guliharestates.in'
+).replace(/\/+$/, '');
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const BASE_HTML_PATH = path.join(DIST_DIR, 'index.html');
 
@@ -136,6 +138,12 @@ const ROUTES = [
       'Explore strategic non-agricultural landholdings and freehold investment plots across Delhi NCR.',
   },
   {
+    route: '/properties/rental',
+    title: 'Residential, Commercial & Industrial Rentals in Delhi NCR | Gulihar Estates',
+    description:
+      'Explore residential rentals, commercial leasing, and industrial warehouse leasing across Delhi NCR.',
+  },
+  {
     route: '/properties/rentals',
     title: 'Residential, Commercial & Industrial Rentals in Delhi NCR | Gulihar Estates',
     description:
@@ -179,6 +187,12 @@ const ROUTES = [
   },
   {
     route: '/investment',
+    title: 'Real Estate Investment Advisory in Delhi NCR | Gulihar Estates',
+    description:
+      'Long-term real estate investment perspectives across residential, commercial SCO, industrial, and land corridors in Delhi NCR.',
+  },
+  {
+    route: '/properties/investment',
     title: 'Real Estate Investment Advisory in Delhi NCR | Gulihar Estates',
     description:
       'Long-term real estate investment perspectives across residential, commercial SCO, industrial, and land corridors in Delhi NCR.',
@@ -315,5 +329,38 @@ for (const entry of ROUTES) {
   fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf8');
   generated++;
 }
+
+// Generate noindex confirmation landing page without manifest
+const thankYouDir = path.join(DIST_DIR, 'thank-you');
+fs.mkdirSync(thankYouDir, { recursive: true });
+const thankYouHtml = injectMeta(baseHtml, {
+  route: '/thank-you',
+  title: 'Enquiry Received | Gulihar Estates',
+  description: 'Confirmation of your enquiry submitted to Gulihar Estates.',
+}).replace(
+  /<meta\s+name="robots"\s+content="[^"]*"\s*\/>/i,
+  '<meta name="robots" content="noindex, nofollow, noarchive" />'
+);
+fs.writeFileSync(path.join(thankYouDir, 'index.html'), thankYouHtml, 'utf8');
+generated++;
+
+// Generate scoped Admin PWA HTML strictly inside dist/admin/index.html
+const adminDir = path.join(DIST_DIR, 'admin');
+fs.mkdirSync(adminDir, { recursive: true });
+const adminHtml = injectMeta(baseHtml, {
+  route: '/admin',
+  title: 'Gulihar Estates Console',
+  description: 'Authorized Gulihar Estates advisory management, CRM pipeline, and content console.',
+})
+  .replace(
+    /<meta\s+name="robots"\s+content="[^"]*"\s*\/>/i,
+    '<meta name="robots" content="noindex, nofollow, noarchive" />'
+  )
+  .replace(
+    /<\/head>/i,
+    `    <link rel="manifest" href="/admin/manifest.webmanifest" />\n    <meta name="apple-mobile-web-app-capable" content="yes" />\n    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />\n    <meta name="apple-mobile-web-app-title" content="Gulihar Admin" />\n  </head>`
+  );
+fs.writeFileSync(path.join(adminDir, 'index.html'), adminHtml, 'utf8');
+generated++;
 
 console.log(`Prerendered SEO metadata HTML for ${generated} routes under ${DIST_DIR}.`);

@@ -18,28 +18,27 @@ import {
   type AppCheck,
 } from 'firebase/app-check';
 import registeredWebConfig from './firebaseConfig.json';
+import { frontendEnv } from './env';
 
 /**
  * Firebase Web Application Configuration
  *
  * Uses the existing registered Firebase project `gulihar-estates`
- * (`https://gulihar-estates.web.app` / `https://guliharestates.in`).
+ * (`https://gulihar-estates.web.app` / `https://www.guliharestates.in`).
  * Environment variables (`VITE_FIREBASE_*`) override values for staging/CI environments.
  * Never store service-account credentials or private secrets in frontend code.
  */
-const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
-
 export const firebaseConfig = {
-  apiKey: env.VITE_FIREBASE_API_KEY || registeredWebConfig.apiKey,
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || registeredWebConfig.authDomain,
-  projectId: env.VITE_FIREBASE_PROJECT_ID || registeredWebConfig.projectId,
+  apiKey: frontendEnv.firebaseOverrides.apiKey || registeredWebConfig.apiKey,
+  authDomain: frontendEnv.firebaseOverrides.authDomain || registeredWebConfig.authDomain,
+  projectId: frontendEnv.firebaseOverrides.projectId || registeredWebConfig.projectId,
   storageBucket:
-    env.VITE_FIREBASE_STORAGE_BUCKET || registeredWebConfig.storageBucket,
+    frontendEnv.firebaseOverrides.storageBucket || registeredWebConfig.storageBucket,
   messagingSenderId:
-    env.VITE_FIREBASE_MESSAGING_SENDER_ID || registeredWebConfig.messagingSenderId,
-  appId: env.VITE_FIREBASE_APP_ID || registeredWebConfig.appId,
+    frontendEnv.firebaseOverrides.messagingSenderId || registeredWebConfig.messagingSenderId,
+  appId: frontendEnv.firebaseOverrides.appId || registeredWebConfig.appId,
   measurementId:
-    env.VITE_FIREBASE_MEASUREMENT_ID || registeredWebConfig.measurementId,
+    frontendEnv.firebaseOverrides.measurementId || registeredWebConfig.measurementId,
 };
 
 export const firebaseApp: FirebaseApp =
@@ -56,15 +55,15 @@ export const storage: FirebaseStorage = getStorage(firebaseApp);
  * Enforcement remains disabled in Firebase Console until provider testing is complete.
  */
 let appCheckInstance: AppCheck | null = null;
-if (typeof window !== 'undefined' && env.VITE_APP_CHECK_SITE_KEY) {
+if (typeof window !== 'undefined' && frontendEnv.appCheck.enabled && frontendEnv.appCheck.siteKey) {
   try {
-    if (env.VITE_APP_CHECK_DEBUG_TOKEN === 'true') {
+    if (frontendEnv.appCheck.debugToken) {
       (
         window as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }
       ).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
     }
     appCheckInstance = initializeAppCheck(firebaseApp, {
-      provider: new ReCaptchaEnterpriseProvider(env.VITE_APP_CHECK_SITE_KEY),
+      provider: new ReCaptchaEnterpriseProvider(frontendEnv.appCheck.siteKey),
       isTokenAutoRefreshEnabled: true,
     });
   } catch (err) {

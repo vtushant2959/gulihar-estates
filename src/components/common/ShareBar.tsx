@@ -18,7 +18,7 @@ export function ShareBar({ path, title, label = 'Share' }: ShareBarProps) {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(urls.canonicalUrl);
         setCopied(true);
-        trackEvent('content_shared', { channel: 'copy_link', path });
+        trackEvent('property_share', { channel: 'copy_link', path });
         window.setTimeout(() => setCopied(false), 2400);
       }
     } catch {
@@ -33,7 +33,7 @@ export function ShareBar({ path, title, label = 'Share' }: ShareBarProps) {
         title: `${title} | Gulihar Estates`,
         url: urls.canonicalUrl,
       });
-      trackEvent('content_shared', { channel: 'web_share', path });
+      trackEvent('property_share', { channel: 'web_share', path });
     } catch {
       // User dismissed native share sheet
     }
@@ -72,7 +72,7 @@ export function ShareBar({ path, title, label = 'Share' }: ShareBarProps) {
         href={urls.whatsapp}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => trackEvent('content_shared', { channel: 'whatsapp', path })}
+        onClick={() => trackEvent('property_share', { channel: 'whatsapp', path })}
         className="inline-flex min-h-9 items-center border border-[#171917]/18 bg-white px-3 py-1.5 text-xs font-medium text-[#171917] transition-colors hover:border-[#B79A69]"
       >
         WhatsApp
@@ -82,7 +82,7 @@ export function ShareBar({ path, title, label = 'Share' }: ShareBarProps) {
         href={urls.linkedin}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => trackEvent('content_shared', { channel: 'linkedin', path })}
+        onClick={() => trackEvent('property_share', { channel: 'linkedin', path })}
         className="inline-flex min-h-9 items-center border border-[#171917]/18 bg-white px-3 py-1.5 text-xs font-medium text-[#171917] transition-colors hover:border-[#B79A69]"
       >
         LinkedIn
@@ -92,7 +92,7 @@ export function ShareBar({ path, title, label = 'Share' }: ShareBarProps) {
         href={urls.twitter}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => trackEvent('content_shared', { channel: 'x', path })}
+        onClick={() => trackEvent('property_share', { channel: 'x', path })}
         className="inline-flex min-h-9 items-center border border-[#171917]/18 bg-white px-3 py-1.5 text-xs font-medium text-[#171917] transition-colors hover:border-[#B79A69]"
       >
         X

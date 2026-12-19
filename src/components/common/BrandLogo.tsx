@@ -1,13 +1,7 @@
 import React from 'react';
+import { BRAND_ASSETS } from '../../config/brand';
 
-export const BRAND_ASSETS = {
-  /** Original uploaded high-resolution official brand lockup (1050x600) */
-  originalCard: '/assets/aistudio/gulihar_bb1aa85c.png',
-  /** Lossless trimmed horizontal lockup preserving exact logo pixels and safe-zone padding (364x188) */
-  lockup: '/images/brand/gulihar-logo-lockup.png',
-  /** Lossless GE monogram emblem derivative on original navy brand background (192x192) */
-  emblem: '/images/brand/favicon-192x192.png',
-} as const;
+export { BRAND_ASSETS };
 
 export type BrandLogoVariant = 'lockup' | 'emblem' | 'card';
 export type BrandLogoSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
@@ -46,16 +40,32 @@ const SIZE_CLASSES: Record<BrandLogoVariant, Record<BrandLogoSize, string>> = {
   },
 };
 
-const INTRINSIC_DIMENSIONS: Record<BrandLogoVariant, { width: number; height: number; src: string }> = {
-  lockup: { width: 364, height: 188, src: BRAND_ASSETS.lockup },
-  emblem: { width: 192, height: 192, src: BRAND_ASSETS.emblem },
-  card: { width: 1050, height: 600, src: BRAND_ASSETS.originalCard },
+const INTRINSIC_DIMENSIONS: Record<
+  BrandLogoVariant,
+  { width: number; height: number; src: string; webpSrc?: string }
+> = {
+  lockup: {
+    width: 653,
+    height: 330,
+    src: BRAND_ASSETS.lockup,
+    webpSrc: BRAND_ASSETS.lockupWebp,
+  },
+  emblem: {
+    width: 192,
+    height: 192,
+    src: BRAND_ASSETS.emblem,
+  },
+  card: {
+    width: 1200,
+    height: 630,
+    src: BRAND_ASSETS.ogCard,
+  },
 };
 
 /**
  * Official Gulihar Estates logo component.
- * Preserves the exact original design, proportions, typography, and colors across
- * light and dark surfaces without distortion, recoloring, or text replacement.
+ * Renders the transparent lockup cleanly on dark surfaces and preserves legibility
+ * for the white wordmark on light editorial surfaces without distorting or recoloring.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   variant = 'lockup',
@@ -66,25 +76,28 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   className = '',
 }) => {
   const asset = INTRINSIC_DIMENSIONS[variant];
-  const frameClass =
-    surface === 'dark'
-      ? 'border border-[#B79A69]/35 bg-[#002042] shadow-sm'
-      : 'border border-[#002042]/15 bg-[#002042] shadow-xs';
+  const needsBacking = surface === 'light' && variant === 'lockup';
+  const frameClass = needsBacking
+    ? 'bg-[#002042] px-2.5 py-1 shadow-xs'
+    : 'bg-transparent';
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden select-none ${frameClass} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center select-none ${frameClass} ${className}`}
     >
-      <img
-        src={asset.src}
-        alt={alt}
-        width={asset.width}
-        height={asset.height}
-        loading={priority ? 'eager' : 'lazy'}
-        decoding="async"
-        fetchPriority={priority ? 'high' : 'auto'}
-        className={`block object-contain ${SIZE_CLASSES[variant][size]}`}
-      />
+      <picture>
+        {asset.webpSrc && <source srcSet={asset.webpSrc} type="image/webp" />}
+        <img
+          src={asset.src}
+          alt={alt}
+          width={asset.width}
+          height={asset.height}
+          loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
+          fetchPriority={priority ? 'high' : 'auto'}
+          className={`block object-contain ${SIZE_CLASSES[variant][size]}`}
+        />
+      </picture>
     </span>
   );
 };
